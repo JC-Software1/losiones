@@ -64,13 +64,14 @@ router.get("/by-date/:date", auth, checkPermission('verVentas'), async (req, res
 // Obtener todas las ventas
 router.get("/all", auth, checkPermission('verVentas'), async (req, res) => {
     try {
-        const query = (req.user.tipo === 1 || req.user.linkedVendedor) 
-            ? { user: req.user.linkedVendedor || req.user.id } 
-            : {};
+        // Filtrar siempre por el usuario actual, excepto super admin (tipo 3)
+        const query = req.user.tipo === 3
+            ? {}  // super admin ve todo
+            : { user: req.user.id };  // admin y vendedores solo los suyos
         const sales = await Sale.find(query).sort({ saleDate: -1 });
         res.json(sales);
     } catch (error) {
-        res.status(500).json({ error: "Error al obtener todas las ventas" });
+        res.status(500).json({ error: "Error al obtener ventas" });
     }
 });
 
