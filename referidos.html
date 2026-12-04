@@ -4,9 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Referidos - JC-C</title>
-    <link rel="stylesheet" href="css/normalize.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/navigation.css">
+    <link rel="stylesheet" href="css/app-theme.css">
     <link rel="stylesheet" href="css/referidos.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/minimal/fontawesome.min.css">
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 </head>
@@ -18,7 +19,7 @@
     </div>
 
     <!-- Header with Welcome Animation -->
-    <header class="fixed top-0 left-0 right-0 z-50 background-white/90 backdrop-blur-lg border-b shadow-sm">
+    <header class="fixed top-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-lg border-b shadow-sm">
         <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
             <a href="categories.html" class="flex items-center gap-2">
                 <i class="fas fa-cash-register text-primary text-xl"></i>
@@ -41,25 +42,27 @@
         <!-- Referral Code Display Section -->
         <section class="bg-white rounded-2xl shadow-lg p-8 mb-12 animation-fadeInUp">
             <div class="max-w-2xl mx-auto">
-                <div class="mb-6">
-                    <h2 class="text-2xl font-bold text-gray-800 mb-2">🎉 Tu Código de Referido</h2>
-                    <p class="text-gray-600 text-sm mb-4">Comparte JC-C con tus amigos y gana beneficios</p>
+                <div class="mb-6 text-center">
+                    <p class="text-sm font-semibold tracking-widest text-green-700 mb-2">REFIERE Y GANA</p>
+                    <h2 class="text-3xl font-bold text-gray-800 mb-3">Invita a alguien a JC-C y gana juntos 🎁</h2>
+                    <p class="text-gray-600 text-base leading-relaxed">¿Te gusta usar JC-C? Compártelo con un amigo, familiar o colega. Cuando esa persona se registre usando tu código, <strong class="text-gray-800">tú ganas 1 mes de uso completamente gratis</strong>. ¡Así de fácil!</p>
                 </div>
                 
-                <div class="bg-gray-50 rounded-xl p-6 text-center">
-                    <div class="text-4xl font-extrabold text-primary mb-2" id="referralCode">ABC123</div>
-                    <div class="text-gray-500 text-sm mb-3" id="codeInfo">Comparte este código con alguien</div>
-                    <button class="mt-4 w-full bg-primary text-white py-3 rounded-xl font-medium hover:bg-secondary transition-colors" onclick="copiarCodigo()">
-                        <i class="fas fa-copy mr-2"></i>Copiar Código
+                <div class="bg-gradient-to-br from-green-50 to-amber-50 rounded-2xl p-8 text-center border border-green-100 shadow-sm">
+                    <div class="text-sm text-gray-500 mb-2">Tu código personal</div>
+                    <div class="text-5xl font-extrabold text-gray-800 mb-3 tracking-[0.25em]" id="referralCode">------</div>
+                    <div class="text-gray-500 text-sm mb-5" id="codeInfo">Este código es único para ti. ¡Compártelo cuando quieras!</div>
+                    <button class="mt-2 w-full bg-green-700 text-white py-3 rounded-xl font-semibold hover:bg-green-800 transition-colors shadow-md" onclick="copiarCodigo()">
+                        <i class="fas fa-copy mr-2"></i>Copiar mi código
                     </button>
                 </div>
                 
                 <div class="mt-8 pt-8 border-t border-gray-200">
-                    <h3 class="text-lg font-medium text-gray-600 mb-3">💰 Tus Beneficios</h3>
+                    <h3 class="text-lg font-semibold text-gray-700 mb-4">¿Qué ganas por recomendar JC-C?</h3>
                     <ul class="space-y-3 text-left text-gray-700 text-sm">
-                        <li><i class="fas fa-gift mr-2 text-primary"></i> 1 mes gratis por cada 3 referidos</li>
-                        <li><i class="fas fa-percent mr-2 text-primary"></i> Descuentos especiales en facturación</li>
-                        <li><i class="fas fa-star mr-2 text-primary"></i> Acceso anticipado a nuevas funciones</li>
+                        <li class="flex items-start gap-3"><i class="fas fa-gift mt-1 text-green-700"></i><span><strong>1 mes gratis</strong> cuando alguien se registre con tu código.</span></li>
+                        <li class="flex items-start gap-3"><i class="fas fa-heart mt-1 text-green-700"></i><span>Ayudas a más personas a organizar su negocio con JC-C.</span></li>
+                        <li class="flex items-start gap-3"><i class="fas fa-star mt-1 text-green-700"></i><span>Tu código siempre será el mismo, así que puedes usarlo las veces que quieras.</span></li>
                     </ul>
                 </div>
             </div>
@@ -143,21 +146,79 @@
     </div>
 
     <script>
-        // Datos simulados del usuario (en producción vendrán del backend)
-        const usuarioActual = {
-            nombre: "Usuario",
-            tieneCodigo: true,
-            codigo: "X7K3P9",
-            referidosActivos: 2,
-            bonoGratis: false
-        };
+        const API_BASE = 'https://losiones-fjt0.onrender.com/api';
+        let usuarioActual = { nombre: 'Usuario', codigo: '------', referidosActivos: 0, bonoGratis: false };
 
-        // Mostrar código de referido
-        document.getElementById('referralCode').textContent = usuarioActual.codigo;
-        document.getElementById('welcomeUser').textContent = `Bienvenido, ${usuarioActual.nombre}`;
+        function getUserId() {
+            return localStorage.getItem('userId') || null;
+        }
 
-        // Copiar código al portapapeles
+        async function cargarReferidos() {
+            const userId = getUserId();
+            const codeEl = document.getElementById('referralCode');
+            const listEl = document.getElementById('referidosList');
+            const welcomeEl = document.getElementById('welcomeUser');
+            const token = localStorage.getItem('authToken') || localStorage.getItem('jwtToken') || localStorage.getItem('token');
+
+            if (!userId && token) {
+                try {
+                    const payload = JSON.parse(atob(token.split('.')[1]));
+                    userId = payload.id;
+                    if (userId) localStorage.setItem('userId', userId);
+                } catch (e) {
+                    console.warn('No se pudo leer el userId del token:', e);
+                }
+            }
+
+            if (!userId) {
+                codeEl.textContent = '------';
+                listEl.innerHTML = '<p class="text-gray-500 text-center py-8">Inicia sesión para ver tu código de referido.</p>';
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API_BASE}/referido/${userId}`, {
+                    headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    usuarioActual.codigo = data.codigoReferido || '------';
+                    usuarioActual.referidosActivos = data.referidosActivos || 0;
+                    usuarioActual.bonoGratis = !!data.bonoMesGratis;
+                    codeEl.textContent = usuarioActual.codigo;
+                    welcomeEl.textContent = `¡Hola! Comparte tu código y gana`;
+                    renderReferidos(data.referidos || []);
+                    return;
+                }
+            } catch (e) {
+                console.warn('No se pudo cargar referidos:', e);
+            }
+
+            codeEl.textContent = usuarioActual.codigo;
+            renderReferidos([]);
+        }
+
+        function renderReferidos(referidos) {
+            const listEl = document.getElementById('referidosList');
+            if (!referidos.length) {
+                listEl.innerHTML = '<p class="text-gray-500 text-center py-8">Aún no tienes referidos. ¡Comparte tu código y empieza a ganar!</p>';
+                return;
+            }
+            listEl.innerHTML = referidos.map(r => `
+                <div class="flex items-center justify-between p-4 bg-gray-50 rounded-xl border border-gray-100">
+                    <div>
+                        <div class="font-medium text-gray-800">${r.usuarioReferido || 'Usuario referido'}</div>
+                        <div class="text-sm text-gray-500">Código: ${r.codigo}</div>
+                    </div>
+                    <span class="px-3 py-1 rounded-full text-xs font-semibold ${r.usado ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}">
+                        ${r.usado ? 'Activo' : 'Pendiente'}
+                    </span>
+                </div>
+            `).join('');
+        }
+
         function copiarCodigo() {
+            if (!usuarioActual.codigo || usuarioActual.codigo === '------') return;
             navigator.clipboard.writeText(usuarioActual.codigo);
             mostrarModalCopiar();
         }
@@ -165,7 +226,7 @@
         function mostrarModalCopiar() {
             const modal = document.getElementById('copyModal');
             modal.classList.remove('hidden');
-            setTimeout(() => modal.classList.add('visible'), 10);
+            modal.classList.add('visible');
         }
 
         function cerrarModal() {
@@ -174,33 +235,25 @@
             setTimeout(() => modal.classList.add('hidden'), 300);
         }
 
-        // Compartir en Twitter
         function compartirTwitter() {
-            const texto = `¡Hola! Únete a JC-C y usa mi código ${usuarioActual.codigo} para ganar 1 mes gratis. ¡Refiere y gana!`;
-            const url = window.location.href;
-            window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(texto)}&url=${encodeURIComponent(url)}`, '_blank');
+            const texto = `¡Únete a JC-C! Usa mi código ${usuarioActual.codigo} al registrarte y ambos ganamos. 💚`;
+            window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(texto)}`, '_blank');
         }
 
-        // Compartir en WhatsApp
         function compartirWhatsApp() {
-            const texto = `¡Hola! Únete a JC-C y usa mi código ${usuarioActual.codigo} para ganar 1 mes gratis. ¡Refiere y gana!`;
-            const url = window.location.href;
+            const texto = `¡Hola! Te recomiendo JC-C. Usa mi código ${usuarioActual.codigo} al registrarte y ayúdame a ganar 1 mes gratis. 🎁`;
             window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank');
         }
 
-        // Compartir enlace copiar
         function compartirCopiar() {
-            navigator.clipboard.writeText(window.location.href);
+            const texto = `Únete a JC-C con mi código ${usuarioActual.codigo} y gana beneficios.`;
+            navigator.clipboard.writeText(texto);
             mostrarModalCopiar();
-            setTimeout(() => {
-                alert('¡Enlace copiado! Comparte JC-C con quien quieras.');
-            }, 500);
         }
 
-        // Animaciones al hacer scroll
         document.addEventListener('DOMContentLoaded', () => {
+            cargarReferidos();
             const elements = document.querySelectorAll('.animation-fadeInUp');
-            
             const observer = new IntersectionObserver((entries) => {
                 entries.forEach(entry => {
                     if (entry.isIntersecting) {
@@ -209,7 +262,6 @@
                     }
                 });
             }, { threshold: 0.1 });
-            
             elements.forEach(el => {
                 el.style.opacity = '0';
                 el.style.transform = 'translateY(20px)';
@@ -218,5 +270,6 @@
             });
         });
     </script>
+    <script src="utils/navigation.js" type="module"></script>
 </body>
 </html>

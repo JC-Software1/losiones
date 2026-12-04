@@ -226,6 +226,14 @@ async function handleLogin(event) {
         // Obtener información del usuario del token
         const userInfo = getUserInfo();
 
+        // Marcar para mostrar modal de referidos al iniciar sesión
+        sessionStorage.setItem('showReferralWelcome', '1');
+        if (userInfo) {
+            localStorage.setItem('userId', userInfo.id || '');
+            localStorage.setItem('userName', userInfo.username || '');
+            localStorage.setItem('userType', String(userInfo.tipo ?? ''));
+        }
+
         console.log("Usuario logueado:", userInfo);
 
         // Redirigir según el tipo de usuario
