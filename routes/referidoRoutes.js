@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const Referido = require("../models/Referido");
-const User = require("../models/User");
+const User = require("../models/Users");
 
 // GET /api/referidos/:userId - Obtener códigos y stats del usuario
 router.get("/:userId", async (req, res) => {
