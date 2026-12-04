@@ -74,17 +74,42 @@ router.post("/crear-trabajador", auth, async (req, res) => {
     }
 });
 
-// Listar trabajadores del administrador actual
+// Listar trabajadores del administrador actual (incluye los asignados antiguamente via VendedorAsignado)
 router.get("/trabajadores", auth, async (req, res) => {
     try {
         if (req.user.tipo !== 2 && req.user.tipo !== 3) {
             return res.status(403).json({ error: "No autorizado" });
         }
-        const filtro = req.user.tipo === 2
+        // Obtener trabajadores con el campo jefe establecido directamente
+        const filtroDirecto = req.user.tipo === 2
             ? { jefe: req.user.id }
             : { jefe: { $ne: null } };
-        const trabajadores = await User.find(filtro).select("-password").sort({ createdAt: -1 });
-        res.json(trabajadores);
+        const directWorkers = await User.find(filtroDirecto).select("-password").sort({ createdAt: -1 });
+
+        // Obtener trabajadores asignados antiguamente via VendedorAsignado
+        const asignados = await VendedorAsignado.find({ administrador: req.user.id }).select("vendedor");
+        const vendedorIds = asignados.map(a => a.vendedor);
+
+        // Obtener los documentos de usuario de esos trabajadores
+        const oldWorkers = vendedorIds.length > 0
+            ? await User.find({ _id: { $in: vendedorIds } }).select("-password -jefe").sort({ createdAt: -1 })
+            : [];
+
+        // Combinar y remover duplicados por _id
+        const verIds = new Set();
+        const todos = [];
+        const agregar = (arr) => {
+            for (const w of arr) {
+                if (!verIds.has(w._id)) {
+                    verIds.add(w._id);
+                    todos.push(w);
+                }
+            }
+        };
+        agregar(directWorkers);
+        agregar(oldWorkers);
+
+        res.json(todos);
     } catch (e) {
         res.status(500).json({ error: "Error al obtener trabajadores" });
     }
