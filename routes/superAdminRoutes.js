@@ -1,0 +1,222 @@
+const express = require("express");
+const router = express.Router();
+const auth = require("../middleware/auth");
+const User = require("../models/Users");
+const Config = require("../models/Config");
+const Referido = require("../models/Referido");
+const HistorialUsuario = require("../models/HistorialUsuario");
+const { sumarMesGratis, registrarHistorial } = require("../helpers/referidos");
+
+function soloSuperAdmin(req, res, next) {
+    if (req.user.tipo !== 3) {
+        return res.status(403).json({ error: "Solo el super administrador puede acceder" });
+    }
+    next();
+}
+
+async function getConfig() {
+    let cfg = await Config.findOne({ key: "global" });
+    if (!cfg) cfg = await Config.create({ key: "global" });
+    return cfg;
+}
+
+/* ---------------- CONFIGURACIÓN (valor mensualidad) ---------------- */
+router.get("/config", auth, soloSuperAdmin, async (req, res) => {
+    try {
+        const cfg = await getConfig();
+        res.json(cfg);
+    } catch (e) {
+        res.status(500).json({ error: "Error al obtener configuración" });
+    }
+});
+
+router.put("/config", auth, soloSuperAdmin, async (req, res) => {
+    try {
+        const { monthlyPrice, nequi, breB, supportWhatsapp, discountPercent } = req.body;
+        const cfg = await getConfig();
+        if (monthlyPrice !== undefined) cfg.monthlyPrice = Number(monthlyPrice) || 0;
+        if (nequi !== undefined) cfg.nequi = nequi;
+        if (breB !== undefined) cfg.breB = breB;
+        if (supportWhatsapp !== undefined) cfg.supportWhatsapp = supportWhatsapp;
+        if (discountPercent !== undefined) cfg.discountPercent = Number(discountPercent) || 0;
+        await cfg.save();
+        res.json({ message: "Configuración actualizada", config: cfg });
+    } catch (e) {
+        res.status(500).json({ error: "Error al guardar configuración" });
+    }
+});
+
+/* ---------------- SOLICITUDES ---------------- */
+router.get("/solicitudes", auth, soloSuperAdmin, async (req, res) => {
+    try {
+        const solicitudes = await User.find({ estadoCuenta: "pendiente" })
+            .select("-password")
+            .populate("referidoPor", "name username businessName codigoReferido")
+            .sort({ createdAt: -1 });
+        res.json(solicitudes);
+    } catch (e) {
+        res.status(500).json({ error: "Error al obtener solicitudes" });
+    }
+});
+
+router.post("/solicitudes/:id/aprobar", auth, soloSuperAdmin, async (req, res) => {
+    try {
+        const solicitud = await User.findById(req.params.id);
+        if (!solicitud) return res.status(404).json({ error: "Solicitud no encontrada" });
+        if (solicitud.estadoCuenta !== "pendiente") {
+            return res.status(400).json({ error: "Esta solicitud ya fue procesada" });
+        }
+
+        const hoy = new Date();
+        solicitud.estadoCuenta = "activo";
+        solicitud.pagado = true;
+        solicitud.fechaPago = hoy;
+        const venc = new Date(hoy);
+        venc.setMonth(venc.getMonth() + 1);
+        solicitud.fechaVencimiento = venc;
+
+        // Recompensa al referidor (una sola vez por nueva cuenta aprobada)
+        let recompensaAplicada = false;
+        if (
+            solicitud.referidoPor &&
+            !solicitud.referidoDeshabilitado &&
+            !solicitud.referidoRecompensaAplicada
+        ) {
+            const dueno = await User.findById(solicitud.referidoPor);
+            if (dueno) {
+                dueno.fechaVencimiento = sumarMesGratis(dueno);
+                dueno.referidosActivos = (dueno.referidosActivos || 0) + 1;
+                dueno.bonoMesGratis = true;
+                await dueno.save();
+
+                solicitud.referidoRecompensaAplicada = true;
+                recompensaAplicada = true;
+
+                await Referido.create({
+                    codigo: solicitud.codigoReferidoUsado || dueno.codigoReferido,
+                    usuarioCreador: dueno._id,
+                    usuarioReferido: solicitud._id,
+                    estado: "completado",
+                    fechaCompletado: hoy
+                });
+
+                dueno.pendingCongrats = dueno.pendingCongrats || [];
+                dueno.pendingCongrats.push(JSON.stringify({
+                    tipo: "referido_ganado",
+                    referido: solicitud.businessName || solicitud.name || solicitud.username
+                }));
+
+                await registrarHistorial(
+                    dueno._id,
+                    "referido_ganado",
+                    `Ganaste 1 mes gratis por referir a ${solicitud.businessName || solicitud.name}`,
+                    { referido: solicitud._id, nuevoUsuario: solicitud.username },
+                    req.user.id
+                );
+                await registrarHistorial(
+                    dueno._id,
+                    "mes_gratis",
+                    "Se sumaron 30 días por referido (completado)",
+                    { nuevaFechaVencimiento: dueno.fechaVencimiento },
+                    req.user.id
+                );
+            }
+        }
+
+        solicitud.pendingCongrats = solicitud.pendingCongrats || [];
+        solicitud.pendingCongrats.push("activada");
+
+        await solicitud.save();
+
+        await registrarHistorial(
+            solicitud._id,
+            "aprobacion",
+            "Solicitud aprobada y pago registrado" + (recompensaAplicada ? " (recompensa de referido aplicada)" : ""),
+            { montoPagado: req.body.montoPagado ?? null, recompensaAplicada },
+            req.user.id
+        );
+
+        res.json({
+            message: "Solicitud aprobada. El usuario ya puede iniciar sesión.",
+            recompensaAplicada,
+            fechaPago: solicitud.fechaPago,
+            fechaVencimiento: solicitud.fechaVencimiento
+        });
+    } catch (e) {
+        console.error("Error aprobando solicitud:", e);
+        res.status(500).json({ error: "Error al aprobar la solicitud" });
+    }
+});
+
+// Rechazar / eliminar (borra la solicitud)
+router.delete("/solicitudes/:id", auth, soloSuperAdmin, async (req, res) => {
+    try {
+        const solicitud = await User.findById(req.params.id);
+        if (!solicitud) return res.status(404).json({ error: "Solicitud no encontrada" });
+        if (solicitud.estadoCuenta === "activo") {
+            return res.status(400).json({ error: "No puedes eliminar una cuenta activa desde aquí" });
+        }
+        await User.findByIdAndDelete(req.params.id);
+        res.json({ message: "Solicitud eliminada" });
+    } catch (e) {
+        res.status(500).json({ error: "Error al eliminar la solicitud" });
+    }
+});
+
+// Deshabilitar el referido de una solicitud (con confirmación en frontend)
+router.post("/solicitudes/:id/deshabilitar-referido", auth, soloSuperAdmin, async (req, res) => {
+    try {
+        const solicitud = await User.findById(req.params.id);
+        if (!solicitud) return res.status(404).json({ error: "Solicitud no encontrada" });
+        solicitud.referidoPor = null;
+        solicitud.codigoReferidoUsado = null;
+        solicitud.referidoDeshabilitado = true;
+        await solicitud.save();
+        await registrarHistorial(
+            solicitud._id,
+            "nota",
+            "Referido deshabilitado manualmente por el super admin",
+            {},
+            req.user.id
+        );
+        res.json({ message: "Referido deshabilitado para esta cuenta" });
+    } catch (e) {
+        res.status(500).json({ error: "Error al deshabilitar referido" });
+    }
+});
+
+/* ---------------- ADMINISTRADORES Y TRABAJADORES ---------------- */
+router.get("/admins", auth, soloSuperAdmin, async (req, res) => {
+    try {
+        const admins = await User.find({ tipo: 2, estadoCuenta: { $ne: "pendiente" } })
+            .select("-password")
+            .sort({ createdAt: -1 });
+        res.json(admins);
+    } catch (e) {
+        res.status(500).json({ error: "Error al obtener administradores" });
+    }
+});
+
+router.get("/historial/:userId", auth, soloSuperAdmin, async (req, res) => {
+    try {
+        const historial = await HistorialUsuario.find({ usuario: req.params.userId })
+            .sort({ createdAt: -1 })
+            .limit(200);
+        res.json(historial);
+    } catch (e) {
+        res.status(500).json({ error: "Error al obtener historial" });
+    }
+});
+
+router.get("/trabajadores/:userId", auth, soloSuperAdmin, async (req, res) => {
+    try {
+        const trabajadores = await User.find({ jefe: req.params.userId })
+            .select("-password")
+            .sort({ createdAt: -1 });
+        res.json(trabajadores);
+    } catch (e) {
+        res.status(500).json({ error: "Error al obtener trabajadores" });
+    }
+});
+
+module.exports = router;

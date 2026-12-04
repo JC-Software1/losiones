@@ -75,6 +75,24 @@ router.post("/register", auth, async (req, res) => {
   }
 });
 
+/* ----------  LOGIN DEMO (cuenta de prueba compartida) ---------- */
+router.post("/demo", async (req, res) => {
+  try {
+    const { maybeResetDemo } = require("../helpers/demo");
+    const { admin } = await maybeResetDemo();
+
+    const token = jwt.sign(
+      { id: admin._id, tipo: admin.tipo },
+      process.env.JWT_SECRET,
+      { expiresIn: "1d" }
+    );
+    res.status(200).json({ token });
+  } catch (e) {
+    console.error("Error en login demo:", e);
+    res.status(500).json({ error: "No se pudo iniciar la cuenta de prueba" });
+  }
+});
+
 /* ----------  LOGIN ---------- */
 /* ----------  LOGIN ---------- */
 router.post("/login", async (req, res) => {
@@ -98,6 +116,20 @@ router.post("/login", async (req, res) => {
       });
     }
 
+    // Verificar estado de la cuenta (solicitud pendiente de aprobación)
+    if (user.estadoCuenta === "pendiente") {
+      return res.status(403).json({
+        error: "Tu solicitud está en revisión. Para activar tu cuenta debes completar el pago; te avisaremos cuando sea aprobada.",
+        estado: "pendiente"
+      });
+    }
+    if (user.estadoCuenta === "rechazado") {
+      return res.status(403).json({
+        error: "Tu solicitud no fue aprobada. Comunícate con soporte al 3016726199.",
+        estado: "rechazado"
+      });
+    }
+
     const match = await bcrypt.compare(password, user.password);
     if (!match) return res.status(400).json({ error: "Credenciales incorrectas" });
 
@@ -106,7 +138,15 @@ router.post("/login", async (req, res) => {
       process.env.JWT_SECRET,
       { expiresIn: "1d" }
     );
-    res.status(200).json({ token });
+
+    // Mensajes pendientes (felicitaciones de referido / cuenta activada)
+    const congrats = Array.isArray(user.pendingCongrats) ? user.pendingCongrats.slice() : [];
+    if (congrats.length) {
+      user.pendingCongrats = [];
+      await user.save();
+    }
+
+    res.status(200).json({ token, pendingCongrats: congrats });
   } catch (e) {
     res.status(400).json({ error: e.message });
   }
@@ -165,7 +205,7 @@ router.put("/users/:id", auth, async (req, res) => {
   try {
     if (req.user.tipo !== 3) return res.status(403).json({ error: "No autorizado" });
     
-    const { name, username, password, tipo } = req.body;
+    const { name, username, password, tipo, businessName, businessNit, whatsapp } = req.body;
     const userId = req.params.id;
 
     // Validaciones
@@ -180,6 +220,10 @@ router.put("/users/:id", auth, async (req, res) => {
     }
 
     const updateData = { name: name.trim(), username: username.trim() };
+
+    if (businessName !== undefined) updateData.businessName = String(businessName).trim();
+    if (businessNit !== undefined) updateData.businessNit = String(businessNit).trim();
+    if (whatsapp !== undefined) updateData.whatsapp = String(whatsapp).trim();
     
     // Si se proporciona tipo, validarlo
     if (tipo !== undefined) {

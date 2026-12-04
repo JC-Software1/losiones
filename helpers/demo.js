@@ -1,0 +1,88 @@
+const bcrypt = require("bcrypt");
+const User = require("../models/Users");
+const Sale = require("../models/Sale");
+const Product = require("../models/Product");
+const Expense = require("../models/Expense");
+const CashMovement = require("../models/CashMovement");
+const DailyLiquidation = require("../models/DailyLiquidation");
+const Receipt = require("../models/receipt");
+const VendedorAsignado = require("../models/VendedorAsignado");
+
+const DEMO_ADMIN_USER = "demo";
+const DEMO_WORKER_USER = "demo.worker";
+const RESET_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
+
+async function ensureDemo() {
+    let admin = await User.findOne({ username: DEMO_ADMIN_USER });
+    if (!admin) {
+        const hash = await bcrypt.hash("demo1234", 10);
+        const venc = new Date();
+        venc.setFullYear(venc.getFullYear() + 5);
+        admin = await User.create({
+            name: "Negocio Demo",
+            businessName: "Negocio Demo JC-C",
+            username: DEMO_ADMIN_USER,
+            password: hash,
+            tipo: 2,
+            esDemo: true,
+            estadoCuenta: "activo",
+            pagado: true,
+            fechaPago: new Date(),
+            fechaVencimiento: venc,
+            referidoDeshabilitado: true
+        });
+    }
+
+    let worker = await User.findOne({ username: DEMO_WORKER_USER });
+    if (!worker) {
+        const hash = await bcrypt.hash("demo1234", 10);
+        worker = await User.create({
+            name: "Trabajador Demo",
+            username: DEMO_WORKER_USER,
+            password: hash,
+            tipo: 1,
+            jefe: admin._id,
+            businessName: admin.businessName,
+            businessNit: admin.businessNit,
+            esDemo: true,
+            estadoCuenta: "activo",
+            pagado: true,
+            fechaPago: new Date(),
+            fechaVencimiento: admin.fechaVencimiento,
+            referidoDeshabilitado: true
+        });
+    }
+
+    await VendedorAsignado.findOneAndUpdate(
+        { administrador: admin._id, vendedor: worker._id },
+        { administrador: admin._id, vendedor: worker._id, fechaAsignacion: new Date() },
+        { upsert: true, new: true }
+    );
+
+    return { admin, worker };
+}
+
+async function resetDemoData(ids) {
+    await Promise.all([
+        Sale.deleteMany({ user: { $in: ids } }),
+        Product.deleteMany({ user: { $in: ids } }),
+        Expense.deleteMany({ user: { $in: ids } }),
+        CashMovement.deleteMany({ user: { $in: ids } }),
+        DailyLiquidation.deleteMany({ user: { $in: ids } }),
+        Receipt.deleteMany({ userId: { $in: ids } })
+    ]);
+    await User.updateMany({ _id: { $in: ids } }, { $set: { demoLastReset: new Date() } });
+}
+
+// Revisa si debe reiniciar (cada 7 días)
+async function maybeResetDemo() {
+    const { admin, worker } = await ensureDemo();
+    const ahora = Date.now();
+    const ultimo = admin.demoLastReset ? new Date(admin.demoLastReset).getTime() : 0;
+    if (ahora - ultimo >= RESET_INTERVAL_MS) {
+        await resetDemoData([admin._id, worker._id]);
+    }
+    return { admin, worker };
+}
+
+module.exports = { ensureDemo, maybeResetDemo, resetDemoData, DEMO_ADMIN_USER, DEMO_WORKER_USER };

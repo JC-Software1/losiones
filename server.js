@@ -16,6 +16,9 @@ const barberiaRoutes = require("./routes/barberiaRoutes");
 const iaRoutes = require("./routes/iaRoutes");
 const payrollRoutes = require("./routes/payrollRoutes");
 const referidoRoutes = require("./routes/referidoRoutes");
+const solicitudRoutes = require("./routes/solicitudRoutes");
+const superAdminRoutes = require("./routes/superAdminRoutes");
+const adminRoutes = require("./routes/adminRoutes");
 
 
 
@@ -56,6 +59,9 @@ app.use("/api/barberia", barberiaRoutes);
 app.use("/api/ia", iaRoutes);
 app.use("/api/payroll", payrollRoutes);
 app.use("/api/referido", referidoRoutes);
+app.use("/api/solicitud", solicitudRoutes);
+app.use("/api/superadmin", superAdminRoutes);
+app.use("/api/admin", adminRoutes);
 
 
 const PORT = process.env.PORT || 5000;

@@ -58,6 +58,15 @@ const UserSchema = new mongoose.Schema({
     codigoReferido: { type: String, default: null }, // Código único de 6 caracteres
     referidosActivos: { type: Number, default: 0 }, // Cantidad de referidos que usaron el código
     bonoMesGratis: { type: Boolean, default: false }, // Indica si tiene un mes gratis por referidos
+    codigoReferidoUsado: { type: String, default: null }, // Código con el que se registró
+    referidoPor: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    referidoDeshabilitado: { type: Boolean, default: false },
+    referidoRecompensaAplicada: { type: Boolean, default: false },
+    whatsapp: { type: String, default: "" },
+    estadoCuenta: { type: String, enum: ['activo', 'pendiente', 'rechazado'], default: 'activo' },
+    esDemo: { type: Boolean, default: false },
+    demoLastReset: { type: Date, default: null },
+    pendingCongrats: [{ type: String }],
     // ENLACE DE ADMINISTRADOR
     linkedVendedor: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     // CONFIGURACIÓN MATIAS API

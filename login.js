@@ -226,8 +226,11 @@ async function handleLogin(event) {
         // Obtener información del usuario del token
         const userInfo = getUserInfo();
 
-        // Marcar para mostrar modal de referidos al iniciar sesión
+        // Marcar para mostrar modal de bienvenida de referidos
         sessionStorage.setItem('showReferralWelcome', '1');
+        if (Array.isArray(response.pendingCongrats) && response.pendingCongrats.length) {
+            sessionStorage.setItem('pendingCongrats', JSON.stringify(response.pendingCongrats));
+        }
         if (userInfo) {
             localStorage.setItem('userId', userInfo.id || '');
             localStorage.setItem('userName', userInfo.username || '');
@@ -242,7 +245,7 @@ async function handleLogin(event) {
             window.location.href = "superAdmin.html";
         } else if (userInfo.tipo === 2) {
             console.log("Redirigiendo a gestor de vendedores...");
-            window.location.href = "gestorVendedores.html";
+            window.location.href = "GestorVendedores.html";
         } else if (userInfo.tipo === 4) {
             console.log("Redirigiendo a acueducto...");
             window.location.href = "acueducto.html";
@@ -266,3 +269,29 @@ async function handleLogin(event) {
 }
 
 document.getElementById("loginForm").addEventListener("submit", handleLogin);
+
+// ---- Botón "Probar JC-C" (cuenta demo compartida) ----
+const btnDemo = document.getElementById("btnDemo");
+if (btnDemo) {
+    btnDemo.addEventListener("click", async () => {
+        const original = btnDemo.innerHTML;
+        btnDemo.disabled = true;
+        btnDemo.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Abriendo demo...';
+        try {
+            const response = await apiFetch("/auth/demo", "POST", {});
+            setToken(response.token);
+            const userInfo = getUserInfo();
+            if (userInfo) {
+                localStorage.setItem("userId", userInfo.id || "");
+                localStorage.setItem("userType", String(userInfo.tipo ?? ""));
+            }
+            sessionStorage.setItem("showReferralWelcome", "1");
+            window.location.href = "categories.html";
+        } catch (error) {
+            console.error("Error en demo:", error);
+            showNotification(`No se pudo abrir la demo: ${error.message}`, "error");
+            btnDemo.disabled = false;
+            btnDemo.innerHTML = original;
+        }
+    });
+}

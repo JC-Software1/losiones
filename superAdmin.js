@@ -1,590 +1,432 @@
-// superAdmin.js
 import { apiFetch } from "./utils/api.js";
-import { setToken, getToken, isAuthenticated, getUserInfo, logout } from "./utils/auth.js";
+import { logout, getUserInfo, isAuthenticated } from "./utils/auth.js";
 import { showNotification, showConfirm } from "./utils/notifications.js";
 
-let allUsers = [];
-
-/* ------------------- Sticky header & layout padding ------------------- */
-function enableStickyHeader() {
-  const header = document.querySelector(".header");
-  const container = document.querySelector(".admin-container");
-  if (!header || !container) return;
-
-  try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) { }
-
-  function applyHeaderStyles() {
-    header.style.transition = "none";
-    header.style.willChange = "auto";
-
-    const headerHeight = header.getBoundingClientRect().height;
-
-    header.style.position = "fixed";
-    header.style.top = "0";
-    header.style.left = "50%";
-    header.style.transform = "translateX(-50%)";
-    header.style.width = "calc(100% - 40px)";
-    header.style.maxWidth = "1600px";
-    header.style.zIndex = "2000";
-
-    const computed = window.getComputedStyle(container);
-    const currentPaddingTop = parseFloat(computed.paddingTop) || 0;
-    if (!container.dataset.basePaddingTop) container.dataset.basePaddingTop = currentPaddingTop;
-
-    container.style.paddingTop = `${parseFloat(container.dataset.basePaddingTop) + headerHeight + 12}px`;
-
-    setTimeout(() => { header.style.transition = ""; }, 60);
-  }
-
-  applyHeaderStyles();
-  window.addEventListener("resize", applyHeaderStyles);
-  window.addEventListener("load", applyHeaderStyles);
-  window.scrollTo(0, 0);
+/* ---------------- Guard de acceso ---------------- */
+const info = getUserInfo();
+if (!isAuthenticated() || !info || info.tipo !== 3) {
+    window.location.href = "index.html";
 }
 
-/* ------------------- Layout controls (Compact / Masonry / List) ------------------- */
-function injectCardLayoutStyles() {
-  const css = `
-  #usersGrid.grid-compact {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 20px;
-    align-items: start;
-  }
-  #usersGrid.grid-compact .user-card{ padding:20px; min-height:140px; }
+/* ---------------- Estado ---------------- */
+let solicitudes = [];
+let admins = [];
+let config = {};
 
-  #usersGrid.grid-masonry { column-width: 360px; column-gap: 20px; }
-  #usersGrid.grid-masonry .user-card { display:inline-block; width:100%; margin:0 0 20px; break-inside: avoid; }
-
-  #usersGrid.grid-list { display:flex; flex-direction:column; gap:14px; }
-  #usersGrid.grid-list .user-card { display:grid; grid-template-columns: 84px 1fr auto; gap:16px; align-items:center; min-height:84px; padding:18px; }
-
-  .layout-toggle { display:inline-flex; gap:8px; align-items:center; border-radius:999px; padding:6px; background: rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.04); }
-  .layout-toggle button { background:transparent; border:none; padding:6px 10px; border-radius:8px; cursor:pointer; font-weight:700; color: white; opacity:0.85;}
-  .layout-toggle button[aria-pressed="true"]{ background: linear-gradient(90deg,#667eea,#764ba2); color:white; opacity:1; box-shadow:0 10px 30px rgba(118,75,162,0.12); }
-
-  @media (max-width:520px){
-    #usersGrid.grid-compact{ grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); }
-    #usersGrid.grid-masonry{ column-width: 220px; }
-    #usersGrid.grid-list .user-card{ grid-template-columns: 64px 1fr auto; }
-  }
-  `;
-  if (!document.getElementById("injected-usersgrid-styles")) {
-    const style = document.createElement("style");
-    style.id = "injected-usersgrid-styles";
-    style.appendChild(document.createTextNode(css));
-    document.head.appendChild(style);
-  }
+/* ---------------- Utilidades ---------------- */
+function money(n) {
+    return "$" + Number(n || 0).toLocaleString("es-CO");
 }
 
-function addLayoutControls() {
-  const headerActions = document.querySelector(".header-actions");
-  if (!headerActions || document.getElementById("layoutControls")) return;
+function fecha(d) {
+    if (!d) return "—";
+    try {
+        return new Date(d).toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" });
+    } catch (e) { return "—"; }
+}
 
-  const wrapper = document.createElement("div");
-  wrapper.id = "layoutControls";
-  wrapper.className = "layout-toggle";
-  wrapper.style.marginRight = "8px";
+function fechaHora(d) {
+    if (!d) return "—";
+    try {
+        return new Date(d).toLocaleString("es-CO", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    } catch (e) { return "—"; }
+}
 
-  const btnCompact = document.createElement("button");
-  btnCompact.textContent = "Compact";
-  btnCompact.dataset.layout = "grid-compact";
-  btnCompact.setAttribute("aria-pressed", "false");
+function esc(str) {
+    return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+}
 
-  const btnMasonry = document.createElement("button");
-  btnMasonry.textContent = "Masonry";
-  btnMasonry.dataset.layout = "grid-masonry";
-  btnMasonry.setAttribute("aria-pressed", "false");
+let toastTimer;
+function toast(msg, type = "ok") {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.className = "toast show" + (type === "error" ? " error" : "");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.className = "toast"; }, 3200);
+}
 
-  const btnList = document.createElement("button");
-  btnList.textContent = "Lista";
-  btnList.dataset.layout = "grid-list";
-  btnList.setAttribute("aria-pressed", "false");
+function openModal(title, html) {
+    document.getElementById("modalTitle").textContent = title;
+    document.getElementById("modalBody").innerHTML = html;
+    document.getElementById("modalOverlay").classList.add("show");
+}
+function closeModal() {
+    document.getElementById("modalOverlay").classList.remove("show");
+}
 
-  [btnCompact, btnMasonry, btnList].forEach(b => {
-    b.addEventListener("click", (e) => {
-      const layout = e.currentTarget.dataset.layout;
-      toggleLayout(layout);
-      [btnCompact, btnMasonry, btnList].forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+/* ---------------- Tabs ---------------- */
+function setupTabs() {
+    document.querySelectorAll(".tab").forEach(tab => {
+        tab.addEventListener("click", () => {
+            document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+            document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+            tab.classList.add("active");
+            document.getElementById("sec-" + tab.dataset.tab).classList.add("active");
+        });
     });
-    wrapper.appendChild(b);
-  });
-
-  headerActions.insertBefore(wrapper, headerActions.firstChild);
-
-  const saved = localStorage.getItem("usersGridLayout") || "grid-compact";
-  const btnToPress = wrapper.querySelector(`button[data-layout="${saved}"]`);
-  if (btnToPress) btnToPress.click();
 }
 
-function toggleLayout(layoutClass) {
-  const grid = document.getElementById("usersGrid");
-  const container = document.querySelector(".admin-container");
-  const header = document.querySelector(".header");
-  if (!grid || !container || !header) return;
-
-  grid.classList.remove("grid-compact", "grid-masonry", "grid-list");
-  grid.classList.add(layoutClass);
-  localStorage.setItem("usersGridLayout", layoutClass);
-
-  const headerHeight = header.getBoundingClientRect().height;
-  const base = parseFloat(container.dataset.basePaddingTop || window.getComputedStyle(container).paddingTop || 0) || 0;
-  container.style.paddingTop = `${base + headerHeight + 12}px`;
-
-  if (window.pageYOffset < 50) window.scrollTo(0, 0);
+/* ---------------- Carga de datos ---------------- */
+async function cargarTodo() {
+    await Promise.all([cargarSolicitudes(), cargarAdmins(), cargarConfig()]);
 }
 
-/* ------------------- UI helpers ------------------- */
-function showLoading() {
-  const grid = document.getElementById("usersGrid");
-  grid.innerHTML = `<div class="loading">🔄 Cargando usuarios...</div>`;
-}
-
-function renderEmpty() {
-  const grid = document.getElementById("usersGrid");
-  grid.innerHTML = `<div style="text-align:center;padding:40px;color:rgba(255,255,255,0.85)">No hay usuarios registrados</div>`;
-}
-
-/* ------------------- Create user card ------------------- */
-function createUserCard(user) {
-  const div = document.createElement("div");
-  div.className = "user-card";
-  div.dataset.userId = user._id;
-
-  const userTypeText = user.tipo === 3 ? 'Super Admin' : user.tipo === 2 ? 'Admin' : 'Usuario';
-  const userTypeClass = user.tipo === 3 ? 'type-superadmin' : user.tipo === 2 ? 'type-admin' : 'type-user';
-  const statusClass = user.bloqueado ? 'status-blocked' : 'status-active';
-  const statusText = user.bloqueado ? '🔒 Bloqueado' : '✅ Activo';
-  const firstLetter = (user.name || user.username || 'U').charAt(0).toUpperCase();
-
-  // Formatear fecha de pago
-  let fechaPagoDisplay = 'No establecida';
-  let diasRestantes = null;
-  if (user.fechaPago) {
-    const fechaPago = new Date(user.fechaPago);
-    const hoy = new Date();
-    diasRestantes = Math.ceil((fechaPago - hoy) / (1000 * 60 * 60 * 24));
-
-    fechaPagoDisplay = fechaPago.toLocaleDateString('es-ES', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    });
-
-    if (diasRestantes <= 0) {
-      fechaPagoDisplay += ' <span style="color:#dc3545;font-weight:700">(VENCIDO)</span>';
-    } else if (diasRestantes <= 5) {
-      fechaPagoDisplay += ` <span style="color:#ffc107;font-weight:700">(${diasRestantes} días)</span>`;
+async function cargarConfig() {
+    try {
+        config = await apiFetch("/superadmin/config", "GET");
+        document.getElementById("monthlyPrice").value = config.monthlyPrice || "";
+        document.getElementById("discountPercent").value = config.discountPercent ?? 25;
+        document.getElementById("nequi").value = config.nequi || "";
+        document.getElementById("breB").value = config.breB || "";
+        document.getElementById("supportWhatsapp").value = config.supportWhatsapp || "";
+    } catch (e) {
+        toast("No se pudo cargar la configuración", "error");
     }
-  }
-
-  div.innerHTML = `
-    <div class="user-header">
-      <div class="user-avatar">${firstLetter}</div>
-      <div class="user-main-info">
-        <h3>${user.name || 'Sin nombre'}</h3>
-        <div class="user-username">${user.username || ''}</div>
-      </div>
-      <div class="user-badges">
-        <div class="user-status ${statusClass}">${statusText}</div>
-        <div class="user-type ${userTypeClass}">${userTypeText}</div>
-      </div>
-    </div>
-
-    <div class="user-details">
-      <div class="detail-item">
-        <div class="detail-label">Fecha de Pago</div>
-        <div class="detail-value">${fechaPagoDisplay}</div>
-      </div>
-      <div class="detail-item">
-        <div class="detail-label">ID de Sistema</div>
-        <div class="detail-value" style="font-family:monospace;font-size:12px">${user._id}</div>
-      </div>
-      <div class="detail-item">
-        <div class="detail-label">Fecha de Registro</div>
-        <div class="detail-value">${user.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'No disponible'}</div>
-      </div>
-      <div style="grid-column: 1 / -1; height: 0"></div>
-    </div>
-
-    <div class="user-actions">
-      <button class="btn-sm btn-edit" data-action="edit" data-id="${user._id}">✏️ Editar</button>
-      <button class="btn-sm btn-inspect" data-action="fecha-pago" data-id="${user._id}">📅 Fecha Pago</button>
-      <button class="btn-sm btn-unblock" data-action="pagado" data-id="${user._id}">💰 Pagado</button>
-      <button class="btn-sm ${user.bloqueado ? 'btn-unblock' : 'btn-block'}" data-action="${user.bloqueado ? 'unblock' : 'block'}" data-id="${user._id}" ${user.tipo === 3 ? 'disabled title="No se puede bloquear a un super admin"' : ''}>
-        ${user.bloqueado ? '🔓 Desbloquear' : '🔒 Bloquear'}
-      </button>
-      <button class="btn-sm btn-inspect" data-action="inspect" data-id="${user._id}">🔍 Inspeccionar</button>
-      <button class="btn-sm btn-delete" data-action="delete" data-id="${user._id}" ${user.tipo === 3 ? 'disabled title="No se puede eliminar a un super admin"' : ''}>🗑️ Eliminar</button>
-    </div>
-  `;
-
-  return div;
 }
 
-/* ------------------- Stats update ------------------- */
-function updateStats() {
-  const total = allUsers.length;
-  const active = allUsers.filter(u => !u.bloqueado).length;
-  const blocked = allUsers.filter(u => u.bloqueado).length;
-  const admins = allUsers.filter(u => u.tipo === 2 || u.tipo === 3).length;
-
-  const elTotal = document.getElementById("totalUsers");
-  const elActive = document.getElementById("activeUsers");
-  const elBlocked = document.getElementById("blockedUsers");
-  const elAdmins = document.getElementById("adminUsers");
-
-  if (elTotal) elTotal.textContent = total;
-  if (elActive) elActive.textContent = active;
-  if (elBlocked) elBlocked.textContent = blocked;
-  if (elAdmins) elAdmins.textContent = admins;
+async function cargarSolicitudes() {
+    const grid = document.getElementById("solicitudesGrid");
+    try {
+        solicitudes = await apiFetch("/superadmin/solicitudes", "GET");
+        renderSolicitudes();
+    } catch (e) {
+        grid.innerHTML = `<div class="empty">No se pudieron cargar las solicitudes.</div>`;
+    }
 }
 
-/* ------------------- Load & render users ------------------- */
-async function loadUsers() {
-  const grid = document.getElementById("usersGrid");
-  showLoading();
-  try {
-    const users = await apiFetch("/auth/users", "GET");
-    allUsers = Array.isArray(users) ? users : [];
-    if (allUsers.length === 0) {
-      renderEmpty();
+async function cargarAdmins() {
+    const grid = document.getElementById("adminsGrid");
+    try {
+        admins = await apiFetch("/superadmin/admins", "GET");
+        renderAdmins();
+    } catch (e) {
+        grid.innerHTML = `<div class="empty">No se pudieron cargar los administradores.</div>`;
+    }
+}
+
+/* ---------------- Render: Solicitudes ---------------- */
+function renderSolicitudes() {
+    const grid = document.getElementById("solicitudesGrid");
+    const badge = document.getElementById("solicitudesBadge");
+    if (solicitudes.length) {
+        badge.style.display = "inline-flex";
+        badge.textContent = solicitudes.length;
     } else {
-      renderFilteredUsers();
-    }
-    updateStats();
-  } catch (err) {
-    console.error("Error cargando usuarios:", err);
-    grid.innerHTML = `<div style="text-align:center;padding:40px;color:rgba(255,255,255,0.85)">❌ Error cargando usuarios: ${err.message || err}</div>`;
-  } finally {
-    const saved = localStorage.getItem("usersGridLayout") || "grid-compact";
-    document.getElementById("usersGrid").classList.add(saved);
-  }
-}
-
-/* ------------------- Event delegation for user actions ------------------- */
-function attachUsersGridHandlers() {
-  const grid = document.getElementById("usersGrid");
-  if (!grid) return;
-
-  grid.addEventListener("click", async (e) => {
-    const btn = e.target.closest("button[data-action]");
-    if (!btn) return;
-
-    const action = btn.dataset.action;
-    const userId = btn.dataset.id;
-    const user = allUsers.find(u => u._id === userId);
-
-    if (!action || !user) return;
-
-    // NUEVA FUNCIONALIDAD: Establecer fecha de pago
-    if (action === "fecha-pago") {
-      const fechaActual = user.fechaPago ? new Date(user.fechaPago).toISOString().split('T')[0] : '';
-      const nuevaFecha = prompt(`Establecer fecha de pago para ${user.username}\n(Formato: YYYY-MM-DD)`, fechaActual);
-
-      if (!nuevaFecha) return;
-
-      try {
-        await apiFetch(`/auth/users/${userId}/fecha-pago`, "PUT", { fechaPago: nuevaFecha });
-        showNotification("Fecha de pago actualizada exitosamente", "success");
-        await loadUsers();
-      } catch (err) {
-        console.error(err);
-        showNotification(`Error: ${err.message || err}`, "error");
-      }
-      return;
+        badge.style.display = "none";
     }
 
-    if (action === "pagado") {
-      if (!await showConfirm(`¿Estás seguro de marcar a ${user.username} como pagado? Esto actualizará su fecha de pago 1 mes y lo desbloqueará si estaba bloqueado.`)) return;
-      try {
-        await apiFetch(`/auth/marcar-pagado`, "POST", { usuarioId: userId, pagado: true });
-        showNotification("Usuario marcado como pagado exitosamente", "success");
-        await loadUsers();
-      } catch (err) {
-        console.error(err);
-        showNotification(`Error: ${err.message || err}`, "error");
-      }
-      return;
-    }
-
-    if (action === "edit") {
-      openEditModalFor(user);
-      return;
-    }
-
-    if (action === "block" || action === "unblock") {
-      const willBlock = action === "block";
-      const confirmMsg = willBlock ? `¿Estás seguro de bloquear a ${user.username}?` : `¿Estás seguro de desbloquear a ${user.username}?`;
-      if (!await showConfirm(confirmMsg)) return;
-      try {
-        await apiFetch(`/auth/users/${userId}/${willBlock ? 'block' : 'unblock'}`, "PUT");
-        showNotification(`Usuario ${willBlock ? 'bloqueado' : 'desbloqueado'} exitosamente`, "success");
-        await loadUsers();
-      } catch (err) {
-        console.error(err);
-        showNotification(`Error: ${err.message || err}`, "error");
-      }
-      return;
-    }
-
-    if (action === "inspect") {
-      if (!await showConfirm(`¿Quieres iniciar sesión como ${user.username}?`)) return;
-      try {
-        const { token } = await apiFetch(`/auth/login-as/${userId}`, "POST");
-        setToken(token);
-        showNotification("Iniciando sesión como el usuario seleccionado...", "info");
-        window.location.href = "categories.html";
-      } catch (err) {
-        console.error(err);
-        showNotification(`Error: ${err.message || err}`, "error");
-      }
-      return;
-    }
-
-    if (action === "delete") {
-      if (user.tipo === 3) {
-        showNotification("No se puede eliminar a un super administrador.", "warning");
+    if (!solicitudes.length) {
+        grid.innerHTML = `<div class="empty"><i class="fas fa-inbox" style="font-size:34px;display:block;margin-bottom:10px;color:var(--beige-300)"></i>No hay solicitudes pendientes por ahora.</div>`;
         return;
-      }
-      const confirmDelete = await showConfirm(`⚠️ ¿Deseas ELIMINAR permanentemente a ${user.username}? Esta acción NO se puede deshacer.`);
-      if (!confirmDelete) return;
-      const finalConfirm = prompt(`Para confirmar, escribe exactamente: ${user.username}`);
-      if (finalConfirm !== user.username) {
-        showNotification("Eliminación cancelada. El nombre no coincide.", "warning");
-        return;
-      }
-      try {
-        await apiFetch(`/auth/users/${userId}`, "DELETE");
-        showNotification("Usuario eliminado exitosamente", "success");
-        await loadUsers();
-      } catch (err) {
-        console.error(err);
-        showNotification(`Error: ${err.message || err}`, "error");
-      }
-      return;
     }
-  });
-}
 
-/* ------------------- Modal helpers ------------------- */
-function openEditModalFor(user) {
-  const modal = document.getElementById("editModal");
-  if (!modal) return;
-  document.getElementById("editUserId").value = user._id;
-  document.getElementById("editName").value = user.name || '';
-  document.getElementById("editUsername").value = user.username || '';
-  document.getElementById("editPassword").value = '';
-  document.getElementById("editTipo").value = user.tipo || 1;
-  modal.style.display = "block";
-  recalcPadding();
-}
+    grid.innerHTML = solicitudes.map(s => {
+        const tieneRef = !!s.referidoPor;
+        const refName = s.referidoPor ? (s.referidoPor.businessName || s.referidoPor.name || s.referidoPor.username) : "";
+        return `
+        <div class="card" data-id="${s._id}">
+            <h3>${esc(s.businessName || s.name)}</h3>
+            <p class="sub">Solicitud de cuenta · ${fecha(s.createdAt)}</p>
+            <div class="meta">
+                <span><strong>Usuario:</strong> ${esc(s.username)}</span>
+                <span><strong>WhatsApp:</strong> ${esc(s.whatsapp || "—")}</span>
+                <span><strong>NIT:</strong> ${esc(s.businessNit || "—")}</span>
+                <span><strong>Referido:</strong> ${tieneRef ? esc(refName) : (s.referidoDeshabilitado ? "Deshabilitado / duplicado" : "Sin referido")}</span>
+            </div>
+            <div class="actions">
+                <button class="btn btn-primary" data-action="aprobar"><i class="fas fa-check"></i> Aprobar</button>
+                ${s.whatsapp ? `<a class="btn btn-wa" href="https://wa.me/${esc(s.whatsapp.replace(/[^0-9]/g, ""))}" target="_blank"><i class="fab fa-whatsapp"></i> WhatsApp</a>` : ""}
+                ${tieneRef ? `<button class="btn btn-warn" data-action="desref"><i class="fas fa-link-slash"></i> Deshabilitar referido</button>` : ""}
+                <button class="btn btn-danger" data-action="rechazar"><i class="fas fa-trash"></i> Rechazar</button>
+            </div>
+        </div>`;
+    }).join("");
 
-function openAddModal() {
-  const modal = document.getElementById("addModal");
-  if (!modal) return;
-  document.getElementById("addForm").reset();
-  modal.style.display = "block";
-  recalcPadding();
-}
-
-function closeEditModal() {
-  const modal = document.getElementById("editModal");
-  if (!modal) return;
-  modal.style.display = "none";
-  recalcPadding();
-}
-
-function closeAddModal() {
-  const modal = document.getElementById("addModal");
-  if (!modal) return;
-  modal.style.display = "none";
-  recalcPadding();
-}
-
-function recalcPadding() {
-  const header = document.querySelector(".header");
-  const container = document.querySelector(".admin-container");
-  if (!header || !container) return;
-  const headerHeight = header.getBoundingClientRect().height;
-  const base = parseFloat(container.dataset.basePaddingTop || window.getComputedStyle(container).paddingTop || 0) || 0;
-  container.style.paddingTop = `${base + headerHeight + 12}px`;
-}
-
-/* ------------------- Form handlers ------------------- */
-async function handleEditUser(event) {
-  event.preventDefault();
-  const userId = document.getElementById("editUserId").value;
-  const name = document.getElementById("editName").value.trim();
-  const username = document.getElementById("editUsername").value.trim();
-  const password = document.getElementById("editPassword").value.trim();
-  const tipo = parseInt(document.getElementById("editTipo").value, 10);
-
-  if (!name || !username) {
-    showNotification("Por favor completa los campos obligatorios.", "warning");
-    return;
-  }
-
-  try {
-    const body = { name, username, tipo };
-    if (password) body.password = password;
-    await apiFetch(`/auth/users/${userId}`, "PUT", body);
-    showNotification("Usuario actualizado exitosamente", "success");
-    closeEditModal();
-    await loadUsers();
-  } catch (err) {
-    console.error(err);
-    showNotification(`Error: ${err.message || err}`, "error");
-  }
-}
-
-async function handleAddUser(event) {
-  event.preventDefault();
-  const name = document.getElementById("addName").value.trim();
-  const username = document.getElementById("addUsername").value.trim();
-  const password = document.getElementById("addPassword").value.trim();
-  const tipo = parseInt(document.getElementById("addTipo").value, 10);
-
-  if (!name || !username || !password) {
-    showNotification("Por favor, completa todos los campos.", "warning");
-    return;
-  }
-  if (password.length < 6) {
-    showNotification("La contraseña debe tener al menos 6 caracteres.", "warning");
-    return;
-  }
-
-  try {
-    await apiFetch("/auth/register", "POST", { name, username, password, tipo });
-    showNotification("Usuario creado exitosamente", "success");
-    closeAddModal();
-    await loadUsers();
-  } catch (err) {
-    console.error(err);
-    showNotification(`Error: ${err.message || err}`, "error");
-  }
-}
-
-/* ------------------- Scroll to top ------------------- */
-function setupScrollToTop() {
-  const btn = document.getElementById("scrollToTop");
-  window.addEventListener("scroll", () => {
-    if (window.pageYOffset > 300) btn.classList.add("show"); else btn.classList.remove("show");
-  });
-  btn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
-}
-
-/* ------------------- Search Users ------------------- */
-function renderFilteredUsers() {
-  const term = (document.getElementById("userSearchInput")?.value || "").toLowerCase();
-  const filtered = allUsers.filter(u => {
-    const name = (u.name || "").toLowerCase();
-    const username = (u.username || "").toLowerCase();
-    return name.includes(term) || username.includes(term);
-  });
-  
-  const grid = document.getElementById("usersGrid");
-  if (!grid) return;
-  
-  if (filtered.length === 0) {
-    grid.innerHTML = `<div style="text-align:center;padding:40px;color:rgba(255,255,255,0.85);grid-column: 1 / -1;">No hay usuarios que coincidan</div>`;
-  } else {
-    grid.innerHTML = "";
-    filtered.sort((a, b) => (b.tipo - a.tipo));
-    filtered.forEach(u => {
-      const card = createUserCard(u);
-      grid.appendChild(card);
+    grid.querySelectorAll(".card").forEach(card => {
+        const id = card.dataset.id;
+        card.querySelectorAll("[data-action]").forEach(btn => {
+            btn.addEventListener("click", () => handleSolicitud(id, btn.dataset.action, btn));
+        });
     });
-  }
 }
 
-function setupSearch() {
-  const searchInput = document.getElementById("userSearchInput");
-  if (searchInput) {
-    searchInput.addEventListener("input", renderFilteredUsers);
-  }
-}
+async function handleSolicitud(id, action, btn) {
+    const sol = solicitudes.find(s => s._id === id);
+    if (!sol) return;
 
-/* ------------------- Setup event listeners ------------------- */
-function setupEventListeners() {
-  const logoutBtn = document.getElementById("logoutBtn");
-  const addUserBtn = document.getElementById("addUserBtn");
-
-  logoutBtn.addEventListener("click", async () => {
-    if (!await showConfirm("¿Estás seguro de que quieres cerrar sesión?")) return;
-    logout();
-  });
-
-  addUserBtn.addEventListener("click", () => openAddModal());
-
-  document.getElementById("closeModal").addEventListener("click", closeEditModal);
-  document.getElementById("closeAddModal").addEventListener("click", closeAddModal);
-  document.getElementById("cancelEdit").addEventListener("click", closeEditModal);
-  document.getElementById("cancelAdd").addEventListener("click", closeAddModal);
-
-  document.getElementById("editForm").addEventListener("submit", handleEditUser);
-  document.getElementById("addForm").addEventListener("submit", handleAddUser);
-
-  window.addEventListener("click", (e) => {
-    if (e.target.classList && e.target.classList.contains("modal")) {
-      closeEditModal();
-      closeAddModal();
+    if (action === "aprobar") {
+        const ok = await showConfirm(`¿Aprobar la cuenta de "${sol.businessName || sol.name}"? Se registrará el pago de hoy y se activará el acceso.`);
+        if (!ok) return;
+        btn.disabled = true;
+        try {
+            const res = await apiFetch(`/superadmin/solicitudes/${id}/aprobar`, "POST", {});
+            toast(res.recompensaAplicada
+                ? "Solicitud aprobada. Se otorgó 1 mes gratis al referidor."
+                : "Solicitud aprobada. El usuario ya puede iniciar sesión.");
+            await cargarTodo();
+        } catch (e) {
+            toast(e.message, "error");
+            btn.disabled = false;
+        }
     }
-  });
 
-  const modals = document.querySelectorAll(".modal");
-  modals.forEach(mod => {
-    mod.addEventListener("transitionend", recalcPadding);
-    mod.addEventListener("animationend", recalcPadding);
-  });
+    if (action === "desref") {
+        const ok = await showConfirm("¿Deshabilitar el referido de esta solicitud? No se otorgará el mes gratis al referidor.");
+        if (!ok) return;
+        btn.disabled = true;
+        try {
+            await apiFetch(`/superadmin/solicitudes/${id}/deshabilitar-referido`, "POST", {});
+            toast("Referido deshabilitado.");
+            await cargarSolicitudes();
+        } catch (e) {
+            toast(e.message, "error");
+            btn.disabled = false;
+        }
+    }
 
-  attachUsersGridHandlers();
-  injectCardLayoutStyles();
-  addLayoutControls();
-  setupScrollToTop();
-  setupSearch();
-
-  const grid = document.getElementById("usersGrid");
-  const container = document.querySelector(".admin-container");
-  const header = document.querySelector(".header");
-  if (grid && container && header) {
-    const mo = new MutationObserver(() => recalcPadding());
-    mo.observe(grid, { childList: true, subtree: true });
-  }
+    if (action === "rechazar") {
+        const ok = await showConfirm("¿Rechazar y eliminar esta solicitud definitivamente?");
+        if (!ok) return;
+        btn.disabled = true;
+        try {
+            await apiFetch(`/superadmin/solicitudes/${id}`, "DELETE");
+            toast("Solicitud eliminada.");
+            await cargarSolicitudes();
+        } catch (e) {
+            toast(e.message, "error");
+            btn.disabled = false;
+        }
+    }
 }
 
-/* ------------------- Initial auth check & boot ------------------- */
-document.addEventListener("DOMContentLoaded", async () => {
-  enableStickyHeader();
+/* ---------------- Render: Administradores ---------------- */
+function renderAdmins() {
+    const grid = document.getElementById("adminsGrid");
+    if (!admins.length) {
+        grid.innerHTML = `<div class="empty">No hay administradores registrados.</div>`;
+        return;
+    }
+    grid.innerHTML = admins.map(a => {
+        const bloqueado = !!a.bloqueado;
+        return `
+        <div class="card" data-id="${a._id}">
+            <h3>${esc(a.businessName || a.name)}</h3>
+            <p class="sub">@${esc(a.username)} · ${a.esDemo ? "Cuenta demo" : "Administrador"}</p>
+            <div class="meta">
+                <span><strong>NIT:</strong> ${esc(a.businessNit || "—")}</span>
+                <span><strong>WhatsApp:</strong> ${esc(a.whatsapp || "—")}</span>
+                <span><strong>Pago:</strong> ${fecha(a.fechaPago)} · <strong>Vence:</strong> ${fecha(a.fechaVencimiento)}</span>
+                <span>${bloqueado ? '<span class="pill off"><i class="fas fa-lock"></i> Bloqueado</span>' : '<span class="pill ok"><i class="fas fa-circle-check"></i> Activo</span>'} ${a.pagado ? '<span class="pill ok">Pagado</span>' : '<span class="pill warn">Sin pago</span>'}</span>
+            </div>
+            <div class="actions">
+                <button class="btn btn-ghost" data-action="historial"><i class="fas fa-clock-rotate-left"></i> Historial</button>
+                <button class="btn btn-ghost" data-action="trabajadores"><i class="fas fa-users"></i> Trabajadores</button>
+                <button class="btn ${bloqueado ? 'btn-primary' : 'btn-warn'}" data-action="bloqueo"><i class="fas ${bloqueado ? 'fa-lock-open' : 'fa-lock'}"></i> ${bloqueado ? 'Desbloquear' : 'Bloquear'}</button>
+                <button class="btn btn-ghost" data-action="pago"><i class="fas fa-calendar-check"></i> Fecha pago</button>
+                <button class="btn btn-ghost" data-action="editar"><i class="fas fa-pen"></i> Editar</button>
+                <button class="btn btn-danger" data-action="eliminar"><i class="fas fa-trash"></i> Eliminar</button>
+            </div>
+        </div>`;
+    }).join("");
 
-  if (!isAuthenticated()) {
-    showNotification("Sesión expirada. Redirigiendo al login...", "warning");
-    window.location.href = "index.html";
-    return;
-  }
+    grid.querySelectorAll(".card").forEach(card => {
+        const id = card.dataset.id;
+        card.querySelectorAll("[data-action]").forEach(btn => {
+            btn.addEventListener("click", () => handleAdmin(id, btn.dataset.action, btn));
+        });
+    });
+}
 
-  const userInfo = getUserInfo();
-  if (!userInfo || userInfo.tipo !== 3) {
-    showNotification("Acceso denegado. Solo super administradores pueden acceder.", "error");
-    window.location.href = "index.html";
-    return;
-  }
+async function handleAdmin(id, action, btn) {
+    const admin = admins.find(a => a._id === id);
+    if (!admin) return;
 
-  const userInfoEl = document.getElementById("userInfo");
-  if (userInfoEl) {
-    userInfoEl.textContent = `Logueado como: ${userInfo.username} (Super Admin) • ${new Date().toLocaleDateString()}`;
-  }
+    if (action === "historial") {
+        openModal(`Historial · ${admin.businessName || admin.name}`, `<div class="empty">Cargando historial...</div>`);
+        try {
+            const data = await apiFetch(`/superadmin/historial/${id}`, "GET");
+            if (!data.length) {
+                document.getElementById("modalBody").innerHTML = `<div class="empty">Sin movimientos registrados.</div>`;
+                return;
+            }
+            document.getElementById("modalBody").innerHTML = data.map(h => `
+                <div class="history-item">
+                    <div class="history-dot"></div>
+                    <div>
+                        <div class="t">${esc(h.descripcion || h.tipo)}</div>
+                        <div class="d">${esc(h.tipo)}</div>
+                        <div class="f">${fechaHora(h.createdAt)}</div>
+                    </div>
+                </div>`).join("");
+        } catch (e) {
+            document.getElementById("modalBody").innerHTML = `<div class="empty">No se pudo cargar el historial.</div>`;
+        }
+        return;
+    }
 
-  setupEventListeners();
-  await loadUsers();
-});
+    if (action === "trabajadores") {
+        openModal(`Trabajadores · ${admin.businessName || admin.name}`, `<div class="empty">Cargando trabajadores...</div>`);
+        const footer = `<div style="margin-top:16px" id="workerFormWrap"></div>`;
+        try {
+            const data = await apiFetch(`/superadmin/trabajadores/${id}`, "GET");
+            const list = data.length ? data.map(w => `
+                <div class="history-item">
+                    <div class="history-dot" style="background:var(--amber)"></div>
+                    <div>
+                        <div class="t">${esc(w.name)} <span class="pill ${w.bloqueado ? 'off' : 'ok'}">${w.bloqueado ? 'Bloqueado' : 'Activo'}</span></div>
+                        <div class="d">@${esc(w.username)} · WhatsApp: ${esc(w.whatsapp || "—")}</div>
+                    </div>
+                </div>`).join("") : `<div class="empty">Este administrador no tiene trabajadores vinculados.</div>`;
 
-window.openAddModal = openAddModal;
-window.openEditModalFor = (idOrUser) => {
-  if (typeof idOrUser === "string") {
-    const u = allUsers.find(x => x._id === idOrUser);
-    if (u) openEditModalFor(u);
-  } else if (typeof idOrUser === "object" && idOrUser !== null) {
-    openEditModalFor(idOrUser);
-  }
-};
+            const form = `
+                <div class="field" style="margin-top:6px">
+                    <label>Crear trabajador</label>
+                </div>
+                <form id="workerForm" style="display:grid;gap:10px">
+                    <input class="field input" id="wName" placeholder="Nombre del trabajador" required style="padding:12px;border:1.5px solid var(--beige-200);border-radius:12px">
+                    <input id="wUser" placeholder="Usuario" required style="padding:12px;border:1.5px solid var(--beige-200);border-radius:12px">
+                    <input id="wPass" type="password" placeholder="Contraseña (mín. 6)" required style="padding:12px;border:1.5px solid var(--beige-200);border-radius:12px">
+                    <input id="wWa" placeholder="WhatsApp (opcional)" style="padding:12px;border:1.5px solid var(--beige-200);border-radius:12px">
+                    <button class="btn btn-primary" type="submit"><i class="fas fa-plus"></i> Crear trabajador</button>
+                </form>`;
+            document.getElementById("modalBody").innerHTML = list + footer;
+            document.getElementById("workerFormWrap").innerHTML = form;
+            document.getElementById("workerForm").addEventListener("submit", async (ev) => {
+                ev.preventDefault();
+                try {
+                    await apiFetch("/admin/crear-trabajador", "POST", {
+                        name: document.getElementById("wName").value.trim(),
+                        username: document.getElementById("wUser").value.trim(),
+                        password: document.getElementById("wPass").value,
+                        whatsapp: document.getElementById("wWa").value.trim(),
+                        jefeId: id
+                    });
+                    toast("Trabajador creado.");
+                    handleAdmin(id, "trabajadores");
+                } catch (e) { toast(e.message, "error"); }
+            });
+        } catch (e) {
+            document.getElementById("modalBody").innerHTML = `<div class="empty">No se pudieron cargar los trabajadores.</div>`;
+        }
+        return;
+    }
+
+    if (action === "bloqueo") {
+        const willBlock = !admin.bloqueado;
+        const ok = await showConfirm(willBlock
+            ? "¿Bloquear esta cuenta? No podrá iniciar sesión."
+            : "¿Desbloquear esta cuenta?");
+        if (!ok) return;
+        btn.disabled = true;
+        try {
+            await apiFetch(`/auth/users/${id}/${willBlock ? "block" : "unblock"}`, "PUT");
+            toast(willBlock ? "Cuenta bloqueada." : "Cuenta desbloqueada.");
+            await cargarAdmins();
+        } catch (e) { toast(e.message, "error"); btn.disabled = false; }
+        return;
+    }
+
+    if (action === "pago") {
+        const today = new Date().toISOString().slice(0, 10);
+        const val = prompt("Fecha de pago (AAAA-MM-DD):", admin.fechaPago ? new Date(admin.fechaPago).toISOString().slice(0, 10) : today);
+        if (!val) return;
+        try {
+            await apiFetch(`/auth/users/${id}/fecha-pago`, "PUT", { fechaPago: val });
+            toast("Fecha de pago actualizada.");
+            await cargarAdmins();
+        } catch (e) { toast(e.message, "error"); }
+        return;
+    }
+
+    if (action === "editar") {
+        openModal(`Editar · ${admin.businessName || admin.name}`, `
+            <form id="editAdminForm" style="display:grid;gap:12px">
+                <div class="field"><label>Nombre completo</label><input id="eName" value="${esc(admin.name)}" required></div>
+                <div class="field"><label>Usuario</label><input id="eUser" value="${esc(admin.username)}" required></div>
+                <div class="field"><label>Nombre del negocio</label><input id="eBiz" value="${esc(admin.businessName || '')}"></div>
+                <div class="field"><label>NIT</label><input id="eNit" value="${esc(admin.businessNit || '')}"></div>
+                <div class="field"><label>WhatsApp</label><input id="eWa" value="${esc(admin.whatsapp || '')}"></div>
+                <div class="field"><label>Nueva contraseña (opcional)</label><input id="ePass" type="password" placeholder="Dejar vacío para no cambiar"></div>
+                <button class="btn btn-primary" type="submit"><i class="fas fa-floppy-disk"></i> Guardar</button>
+            </form>`);
+        document.getElementById("editAdminForm").addEventListener("submit", async (ev) => {
+            ev.preventDefault();
+            try {
+                await apiFetch(`/auth/users/${id}`, "PUT", {
+                    name: document.getElementById("eName").value.trim(),
+                    username: document.getElementById("eUser").value.trim(),
+                    password: document.getElementById("ePass").value || undefined,
+                    businessName: document.getElementById("eBiz").value.trim(),
+                    businessNit: document.getElementById("eNit").value.trim(),
+                    whatsapp: document.getElementById("eWa").value.trim(),
+                    tipo: 2
+                });
+                toast("Administrador actualizado.");
+                closeModal();
+                await cargarAdmins();
+            } catch (e) { toast(e.message, "error"); }
+        });
+        return;
+    }
+
+    if (action === "eliminar") {
+        const ok = await showConfirm("¿Eliminar este administrador definitivamente? Esta acción no se puede deshacer.");
+        if (!ok) return;
+        try {
+            await apiFetch(`/auth/users/${id}`, "DELETE");
+            toast("Administrador eliminado.");
+            await cargarAdmins();
+        } catch (e) { toast(e.message, "error"); }
+    }
+}
+
+/* ---------------- Config ---------------- */
+function setupConfig() {
+    document.getElementById("configForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("saveConfigBtn");
+        btn.disabled = true;
+        try {
+            await apiFetch("/superadmin/config", "PUT", {
+                monthlyPrice: Number(document.getElementById("monthlyPrice").value) || 0,
+                discountPercent: Number(document.getElementById("discountPercent").value) || 0,
+                nequi: document.getElementById("nequi").value.trim(),
+                breB: document.getElementById("breB").value.trim(),
+                supportWhatsapp: document.getElementById("supportWhatsapp").value.trim()
+            });
+            toast("Configuración guardada.");
+        } catch (e) {
+            toast(e.message, "error");
+        } finally {
+            btn.disabled = false;
+        }
+    });
+}
+
+/* ---------------- Init ---------------- */
+function init() {
+    if (info) {
+        document.getElementById("userInfo").textContent = `${info.username || "Super Admin"} · Super Administrador`;
+    }
+    setupTabs();
+    setupConfig();
+
+    document.getElementById("modalClose").addEventListener("click", closeModal);
+    document.getElementById("modalOverlay").addEventListener("click", (e) => {
+        if (e.target.id === "modalOverlay") closeModal();
+    });
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+        const ok = await showConfirm("¿Cerrar sesión?");
+        if (ok) logout();
+    });
+    document.getElementById("refreshBtn").addEventListener("click", async () => {
+        toast("Actualizando...");
+        await cargarTodo();
+    });
+
+    cargarTodo();
+}
+
+document.addEventListener("DOMContentLoaded", init);
