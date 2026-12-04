@@ -54,6 +54,10 @@ const UserSchema = new mongoose.Schema({
     // CONFIGURACIÓN DE NEGOCIO PARA FACTURAS
     businessName: { type: String, default: "" },
     businessNit: { type: String, default: "" },
+    // SISTEMA DE REFERIDOS
+    codigoReferido: { type: String, default: null }, // Código único de 6 caracteres
+    referidosActivos: { type: Number, default: 0 }, // Cantidad de referidos que usaron el código
+    bonoMesGratis: { type: Boolean, default: false }, // Indica si tiene un mes gratis por referidos
     // ENLACE DE ADMINISTRADOR
     linkedVendedor: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     // CONFIGURACIÓN MATIAS API

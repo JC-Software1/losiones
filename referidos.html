@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Referidos - JC-C</title>
+    <link rel="stylesheet" href="css/normalize.css">
+    <link rel="stylesheet" href="css/referidos.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/minimal/fontawesome.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="bg-gray-100 min-h-screen font-inter">
+
+    <!-- Mobile Nav Trigger -->
+    <div class="mobile-nav-trigger" id="mobileNavTrigger">
+        <i class="fas fa-bars text-2xl text-gray-600 hover:text-primary"></i>
+    </div>
+
+    <!-- Header with Welcome Animation -->
+    <header class="fixed top-0 left-0 right-0 z-50 background-white/90 backdrop-blur-lg border-b shadow-sm">
+        <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+            <a href="categories.html" class="flex items-center gap-2">
+                <i class="fas fa-cash-register text-primary text-xl"></i>
+                <span class="text-xl font-bold text-gray-800">JC-C</span>
+            </a>
+            
+            <div class="hidden md:flex items-center gap-4">
+                <span class="text-gray-600 small text-sm" id="welcomeUser">Bienvenido</span>
+            </div>
+            
+            <button class="md:hidden text-gray-600 hover:text-gray-800" onclick="toggleNav()">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="pt-28 pb-16 max-w-7xl mx-auto px-6">
+
+        <!-- Referral Code Display Section -->
+        <section class="bg-white rounded-2xl shadow-lg p-8 mb-12 animation-fadeInUp">
+            <div class="max-w-2xl mx-auto">
+                <div class="mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-2">🎉 Tu Código de Referido</h2>
+                    <p class="text-gray-600 text-sm mb-4">Comparte JC-C con tus amigos y gana beneficios</p>
+                </div>
+                
+                <div class="bg-gray-50 rounded-xl p-6 text-center">
+                    <div class="text-4xl font-extrabold text-primary mb-2" id="referralCode">ABC123</div>
+                    <div class="text-gray-500 text-sm mb-3" id="codeInfo">Comparte este código con alguien</div>
+                    <button class="mt-4 w-full bg-primary text-white py-3 rounded-xl font-medium hover:bg-secondary transition-colors" onclick="copiarCodigo()">
+                        <i class="fas fa-copy mr-2"></i>Copiar Código
+                    </button>
+                </div>
+                
+                <div class="mt-8 pt-8 border-t border-gray-200">
+                    <h3 class="text-lg font-medium text-gray-600 mb-3">💰 Tus Beneficios</h3>
+                    <ul class="space-y-3 text-left text-gray-700 text-sm">
+                        <li><i class="fas fa-gift mr-2 text-primary"></i> 1 mes gratis por cada 3 referidos</li>
+                        <li><i class="fas fa-percent mr-2 text-primary"></i> Descuentos especiales en facturación</li>
+                        <li><i class="fas fa-star mr-2 text-primary"></i> Acceso anticipado a nuevas funciones</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- How It Works Section -->
+        <section class="bg-white rounded-2xl shadow-lg p-8 mb-12 animation-fadeInUp" style="animation-delay: 0.1s;">
+            <div class="max-w-2xl mx-auto">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">📋 Cómo funciona</h2>
+                <div space-y-4>
+                    <div>
+                        <h4 class="font-medium text-gray-700 mb-2">1. Genera tu código</h4>
+                        <p class="text-gray-500">Tu código alfanumérico de 6 caracteres es único y siempre igual para ti</p>
+                    </div>
+                    <div>
+                        <h4 class="font-medium text-gray-700 mb-2">2. Comparte</h4>
+                        <p class="text-gray-500">Envía tu código a amigos, familiares o en redes sociales</p>
+                    </div>
+                    <div>
+                        <h4 class="font-medium text-gray-700 mb-2">3. Ellos aceptan</h4>
+                        <p class="text-gray-500">Cuando alguien use tu código, ambos ganan beneficios</p>
+                    </div>
+                    <div>
+                        <h4 class="font-medium text-gray-700 mb-2">4. Ganas!</h4>
+                        <p class="text-gray-500">Por cada 3 referidos que usen tu código, obtienes 1 mes gratis de JC-C</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Share Section -->
+        <section class="bg-white rounded-2xl shadow-lg p-8 mb-12 animation-fadeInUp" style="animation-delay: 0.2s;">
+            <div class="max-w-2xl mx-auto">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">📤 Compartir JC-C</h2>
+                <div class="space-y-4">
+                    <button class="flex items-center gap-3 py-3 px-6 bg-primary text-white rounded-xl hover:bg-secondary transition-colors" onclick="compartirTwitter()">
+                        <i class="fas fa-twitter text-lg"></i>
+                        <span>Twitter/X</span>
+                    </button>
+                    <button class="flex items-center gap-3 py-3 px-6 bg-green-600 text-white rounded-xl hover:bg-green-700 transition-colors" onclick="compartirWhatsApp()">
+                        <i class="fab fa-whatsapp text-lg"></i>
+                        <span>WhatsApp</span>
+                    </button>
+                    <button class="flex items-center gap-3 py-3 px-6 bg-purple-600 text-white rounded-xl hover:bg-purple-700 transition-colors" onclick="compartirCopiar()">
+                        <i class="fas fa-link text-lg"></i>
+                        <span>Enlace Copiar</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Referidos Activos -->
+        <section class="bg-white rounded-2xl shadow-lg p-8 mb-12 animation-fadeInUp" style="animation-delay: 0.3s;">
+            <div class="max-w-2xl mx-auto">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">👥 Tus Referidos Activos</h2>
+                <div id="referidosList" class="space-y-4">
+                    <!-- Se cargarán dinámicamente -->
+                    <p class="text-gray-500 text-center py-12">Genera tu código para ver tus referidos</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="fixed bottom-0 left-0 right-0 bg-gray-800 text-center text-sm text-gray-400 py-6">
+        <div class="max-w-7xl mx-auto px-6">
+            <p>&copy; 2026 JC-C. Todos los derechos reservados.</p>
+            <p class="mt-2">Versión 2.0 - Sistema de Referidos</p>
+        </div>
+    </footer>
+
+    <!-- Modal de Copiar Código -->
+    <div class="fixed inset-0 bg-black/60 backdrop-blur-zs absolute top-0 left-0 hidden" id="copyModal">
+        <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white rounded-2xl p-8 text-center max-w-sm shadow-xl">
+            <i class="fas fa-check-circle text-4xl text-primary mb-4 animate-bounce"></i>
+            <h3 class="text-2xl font-bold mb-2">¡Código Copiado!</h3>
+            <p class="text-gray-600 mb-6">Tu código de referido se ha copiado al portapapeles</p>
+            <button class="bg-primary text-white px-6 py-3 rounded-xl hover:bg-secondary transition-colors" onclick="cerrarModal()">Continuar</button>
+        </div>
+    </div>
+
+    <script>
+        // Datos simulados del usuario (en producción vendrán del backend)
+        const usuarioActual = {
+            nombre: "Usuario",
+            tieneCodigo: true,
+            codigo: "X7K3P9",
+            referidosActivos: 2,
+            bonoGratis: false
+        };
+
+        // Mostrar código de referido
+        document.getElementById('referralCode').textContent = usuarioActual.codigo;
+        document.getElementById('welcomeUser').textContent = `Bienvenido, ${usuarioActual.nombre}`;
+
+        // Copiar código al portapapeles
+        function copiarCodigo() {
+            navigator.clipboard.writeText(usuarioActual.codigo);
+            mostrarModalCopiar();
+        }
+
+        function mostrarModalCopiar() {
+            const modal = document.getElementById('copyModal');
+            modal.classList.remove('hidden');
+            setTimeout(() => modal.classList.add('visible'), 10);
+        }
+
+        function cerrarModal() {
+            const modal = document.getElementById('copyModal');
+            modal.classList.remove('visible');
+            setTimeout(() => modal.classList.add('hidden'), 300);
+        }
+
+        // Compartir en Twitter
+        function compartirTwitter() {
+            const texto = `¡Hola! Únete a JC-C y usa mi código ${usuarioActual.codigo} para ganar 1 mes gratis. ¡Refiere y gana!`;
+            const url = window.location.href;
+            window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(texto)}&url=${encodeURIComponent(url)}`, '_blank');
+        }
+
+        // Compartir en WhatsApp
+        function compartirWhatsApp() {
+            const texto = `¡Hola! Únete a JC-C y usa mi código ${usuarioActual.codigo} para ganar 1 mes gratis. ¡Refiere y gana!`;
+            const url = window.location.href;
+            window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank');
+        }
+
+        // Compartir enlace copiar
+        function compartirCopiar() {
+            navigator.clipboard.writeText(window.location.href);
+            mostrarModalCopiar();
+            setTimeout(() => {
+                alert('¡Enlace copiado! Comparte JC-C con quien quieras.');
+            }, 500);
+        }
+
+        // Animaciones al hacer scroll
+        document.addEventListener('DOMContentLoaded', () => {
+            const elements = document.querySelectorAll('.animation-fadeInUp');
+            
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.style.opacity = '1';
+                        entry.target.style.transform = 'translateY(0)';
+                    }
+                });
+            }, { threshold: 0.1 });
+            
+            elements.forEach(el => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(20px)';
+                el.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+                observer.observe(el);
+            });
+        });
+    </script>
+</body>
+</html>

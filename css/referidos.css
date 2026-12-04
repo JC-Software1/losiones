@@ -1,0 +1,177 @@
+/* Referidos Page Specific Styles */
+:root {
+    --primary: #1a73e8;
+    --secondary: #2c3e50;
+    --accent: #34c759;
+    --light: #f8f9fa;
+    --dark: #2d3748;
+}
+
+/* Animaciones clave */
+@keyframes bounceIn {
+    from { transform: scale(0); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+@keyframes slideUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* CSS para estas animaciones */
+.animation-fadeInUp {
+    opacity: 0;
+    transform: translateY(20px);
+    animation: fadeInUp 0.6s ease forwards;
+}
+
+@keyframes fadeInUp {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Efecto de brillo en el código */
+.code-glow {
+    position: relative;
+    background: linear-gradient(135deg, #f0fdf4, #d1fae5);
+    border-radius: 12px;
+    padding: 20px;
+    margin: 20px 0;
+}
+
+.code-glow::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: linear-gradient(135deg, transparent, rgba(26, 115, 232, 0.1), transparent);
+    animation: shimmer 3s ease-in-out infinite;
+    pointer-events: none;
+}
+
+@keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+}
+
+/* Tarjetas de beneficios */
+.benefit-card {
+    background: white;
+    border-radius: 16px;
+    padding: 24px;
+    border: 1px solid #e2e8f0;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.benefit-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--primary), var(--accent));
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.benefit-card:hover::before {
+    opacity: 1;
+}
+
+.benefit-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+}
+
+/* Efecto de brillo pulsante en el código */
+.pulsing-code {
+    display: inline-block;
+    animation: pulse 2s ease-in-out infinite;
+}
+
+/* Modal estilos */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.3s ease;
+}
+
+.modal-overlay.visible {
+    opacity: 1;
+    visibility: visible;
+}
+
+.modal-content {
+    background: white;
+    padding: 40px;
+    border-radius: 20px;
+    text-align: center;
+    transform: scale(0.8);
+    transition: transform 0.3s ease;
+}
+
+.modal-overlay.active .modal-content {
+    transform: scale(1);
+}
+
+/* Badge de "Nuevo" */
+.new-badge {
+    background: var(--primary);
+    color: white;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    animation: bounceIn 0.5s ease;
+}
+
+/* Efecto de wave en el header */
+.wave-bg {
+    position: relative;
+    overflow: hidden;
+}
+
+.wave-bg::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0; right: 0;
+    height: 50px;
+    background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 320'%3E%3Cpath fill='%23e2e8f0' fill-opacity='0.8' d='M0,160 L48,150 C96,140 192,160 288,181 C384,202 480,192 576,171 C672,150 768,130 864,144 C960,158 1056,176 1152,160 L1200,144 1248,128 1296,112 1344,96 1392,80 1440,64 L1440,0L1344,0L1248,0L1152,0L1056,0L960,0L864,0L768,0L672,0L576,0L480,0L384,0L288,0L192,0L96,0L0,0Z'/%3E%3C/svg>");
+    animation: moveWave 20s linear infinite;
+}
+
+@keyframes moveWave {
+    from { transform: translateX(0); }
+    to { transform: translateX(-1440px); }
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .code-glow {
+        padding: 16px;
+    }
+    
+    .modal-content {
+        margin: 20px;
+        padding: 30px;
+    }
+    
+    .benefit-card {
+        padding: 20px;
+    }
+}

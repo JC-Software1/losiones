@@ -66,7 +66,9 @@
             { href: 'abonos.html', icon: 'fas fa-receipt', text: 'Abonos' },
             { href: 'vendidos.html', icon: 'fas fa-tags', text: 'Vendidos' },
             { href: 'historial.html', icon: 'fas fa-history', text: 'Historial' },
-            { href: 'inventario.html', icon: 'fas fa-warehouse', text: 'Inventario' },
+             { href: 'referidos.html', icon: 'fas fa-user-friends', text: 'Referidos' },
+             { href: 'inventario.html', icon: 'fas fa-warehouse', text: 'Inventario' },
+
             { href: 'productos.html', icon: 'fas fa-box', text: 'Productos' },
             { href: 'liquidados.html', icon: 'fas fa-check-double', text: 'Liquidados' },
             { href: 'gastos.html', icon: 'fas fa-wallet', text: 'Gastos' },

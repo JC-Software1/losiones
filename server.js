@@ -15,6 +15,7 @@ const acueductoRoutes = require("./routes/acueductoRoutes");
 const barberiaRoutes = require("./routes/barberiaRoutes");
 const iaRoutes = require("./routes/iaRoutes");
 const payrollRoutes = require("./routes/payrollRoutes");
+const referidoRoutes = require("./routes/referidoRoutes");
 
 
 
@@ -54,6 +55,7 @@ app.use("/api/acueducto", acueductoRoutes);
 app.use("/api/barberia", barberiaRoutes);
 app.use("/api/ia", iaRoutes);
 app.use("/api/payroll", payrollRoutes);
+app.use("/api/referido", referidoRoutes);
 
 
 const PORT = process.env.PORT || 5000;
