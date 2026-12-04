@@ -73,6 +73,14 @@
     .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
     .pill.ok { background: var(--green-50); color: var(--green-700); }
     .pill.off { background: #fbeaea; color: var(--danger); }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(22,19,16,0.6); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; z-index: 1000; opacity: 0; visibility: hidden; transition: all .3s ease; }
+    .modal-overlay.show { opacity: 1; visibility: visible; }
+    .modal { background: #fff; width: 100%; max-width: 520px; max-height: 86vh; border-radius: 20px; overflow: hidden; transform: translateY(20px) scale(.95); transition: all .3s cubic-bezier(.175,.885,.32,1.275); }
+    .modal-overlay.show .modal { transform: translateY(0) scale(1); }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; padding: 20px 22px; border-bottom: 1px solid var(--beige-200); }
+    .modal-head h2 { font-size: 18px; font-weight: 800; }
+    .modal-close { border: none; background: var(--beige-100); width: 34px; height: 34px; border-radius: 10px; cursor: pointer; font-size: 18px; }
+    .modal-body { padding: 20px 22px; }
     @media (max-width: 600px) { .wrap { padding: 16px 12px 90px; } }
   </style>
 </head>
@@ -89,15 +97,29 @@
   <main class="wrap">
     <section class="card">
       <h2>Crear trabajador</h2>
-      <p class="sub">El trabajador heredará automáticamente el nombre y NIT de tu negocio.</p>
-      <form id="createWorkerForm">
-        <div class="field"><label>Nombre completo *</label><input id="wName" required placeholder="Nombre del trabajador"></div>
-        <div class="field"><label>Usuario *</label><input id="wUser" required placeholder="Usuario para iniciar sesión"></div>
-        <div class="field"><label>Contraseña *</label><input id="wPass" type="password" required placeholder="Mínimo 6 caracteres"></div>
-        <div class="field"><label>WhatsApp (opcional)</label><input id="wWa" placeholder="Ej: 3001234567"></div>
-        <button class="btn btn-primary" type="submit"><i class="fas fa-plus"></i> Crear trabajador</button>
-      </form>
+      <p class="sub">Abrirá un formulario para crear un nuevo trabajador bajo tu negocio.</p>
+      <!-- Botón que muestra el modal -->
+      <button class="btn btn-primary" id="abrirModalBtn"><i class="fas fa-user-plus"></i> Registrar trabajador</button>
     </section>
+
+    <!-- Modal de creación de trabajador (oculto por defecto) -->
+    <div class="modal-overlay" id="modalOverlay">
+      <div class="modal">
+        <div class="modal-head">
+          <h2>Crear nuevo trabajador</h2>
+          <button class="modal-close" id="modalClose">&times;</button>
+        </div>
+        <div class="modal-body">
+          <form id="createWorkerForm">
+            <div class="field"><label>Nombre completo *</label><input id="wName" required placeholder="Nombre del trabajador"></div>
+            <div class="field"><label>Usuario *</label><input id="wUser" required placeholder="Usuario para iniciar sesión"></div>
+            <div class="field"><label>Contraseña *</label><input id="wPass" type="password" required placeholder="Mínimo 6 caracteres"></div>
+            <div class="field"><label>WhatsApp (opcional)</label><input id="wWa" placeholder="Ej: 3001234567"></div>
+            <button class="btn btn-primary" type="submit" style="width: auto; margin-top: 10px;"><i class="fas fa-check"></i> Crear</button>
+          </form>
+        </div>
+      </div>
+    </div>
 
     <section class="card">
       <h2>Trabajadores vinculados</h2>
@@ -127,7 +149,8 @@
     }
     function esc(s) { return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 
-    async function cargar() {
+    // Cargar trabajadores al iniciar (se mantienen si ya existían)
+    async function cargarTrabajadores() {
       try {
         const data = await apiFetch("/admin/trabajadores", "GET");
         const list = document.getElementById("workersList");
@@ -135,6 +158,8 @@
         if (data.length === 0) {
           countEl.textContent = "Aún no tienes trabajadores vinculados.";
           list.innerHTML = `<div class="empty">Aún no has creado trabajadores. Usa el formulario de arriba.</div>`;
+          // Asegurar que el botón y modal estén visiblesaunque esté vacío
+          document.getElementById("abrirModalBtn").disabled = false;
           return;
         }
         countEl.textContent = `${data.length} trabajador${data.length === 1 ? "" : "s"} vinculado${data.length === 1 ? "" : "s"}`;
@@ -146,10 +171,30 @@
             </div>
             <span class="pill ${w.bloqueado ? 'off' : 'ok'}">${w.bloqueado ? 'Bloqueado' : 'Activo'}</span>
           </div>`).join("");
+        // Habilitar botón aunque haya trabajadores
+        document.getElementById("abrirModalBtn").disabled = false;
       } catch (e) {
         document.getElementById("workersList").innerHTML = `<div class="empty">No se pudieron cargar los trabajadores.</div>`;
+        document.getElementById("abrirModalBtn").disabled = false;
       }
     }
+
+    // Abrir modal
+    function abrirModal() {
+      document.getElementById("modalOverlay").classList.add("show");
+      document.getElementById("wName").focus();
+    }
+    function cerrarModal() {
+      document.getElementById("modalOverlay").classList.remove("show");
+      document.getElementById("createWorkerForm").reset();
+    }
+
+    document.getElementById("abrirModalBtn").addEventListener("click", abrirModal);
+    document.getElementById("modalClose").addEventListener("click", cerrarModal);
+    // Cerrar al hacer clic fuera del modal
+    document.getElementById("modalOverlay").addEventListener("click", (e) => {
+      if (e.target.id === "modalOverlay") cerrarModal();
+    });
 
     document.getElementById("createWorkerForm").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -163,8 +208,8 @@
           whatsapp: document.getElementById("wWa").value.trim()
         });
         toast("Trabajador creado correctamente.");
-        e.target.reset();
-        cargar();
+        cerrarModal();
+        await cargarTrabajadores(); // Recargar lista para mantener los trabajadores
       } catch (err) {
         toast(err.message, "error");
       } finally {
@@ -177,9 +222,8 @@
       if (ok) logout();
     });
 
-    cargar();
+    // Cargar al iniciar
+    document.addEventListener("DOMContentLoaded", cargarTrabajadores);
   </script>
   <script src="utils/navigation.js" type="module"></script>
 </body>
-
-</html>
