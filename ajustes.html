@@ -237,6 +237,19 @@
                         <label>Consecutivo Actual</label>
                         <input type="number" id="matiasCurrentNumber" placeholder="Factura actual">
                     </div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-top: 15px;">
+                    <div class="form-group">
+                        <label>Impuesto por Defecto</label>
+                        <select id="defaultTaxType" style="width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); font-size: 14px;">
+                            <option value="NINGUNO">Ninguno (0%)</option>
+                            <option value="IVA">IVA (Impuesto al Valor Agregado)</option>
+                            <option value="INC">INC (Impuesto Nacional al Consumo)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Porcentaje % por Defecto</label>
+                        <input type="number" id="defaultTaxPercent" placeholder="Ej: 19 o 5" min="0" max="100" step="0.5">
+                    </div>
                 </div>
             </div>
             

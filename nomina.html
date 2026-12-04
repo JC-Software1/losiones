@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Módulo de Nómina Electrónica</title>
+    <script src="adminMode.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/notifications.css">
+    <link rel="stylesheet" href="css/navigation.css">
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #34495e;
+            --accent: #3498db;
+            --success: #27ae60;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+            --light: #ecf0f1;
+            --white: #ffffff;
+            --dark: #2c3e50;
+            --cream: #faf8f3;
+            --light-gray: #f8f9fa;
+            --medium-gray: #6c757d;
+            --border: #e9ecef;
+            --shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+            --radius: 8px;
+            --radius-lg: 12px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: linear-gradient(135deg, var(--cream) 0%, var(--light-gray) 100%); color: var(--dark); line-height: 1.5; min-height: 100vh; padding-bottom: 40px; }
+        .container { max-width: 1100px; margin: 0 auto; padding: 16px; }
+        .header { background: var(--white); border-radius: var(--radius-lg); padding: 20px; margin-bottom: 20px; box-shadow: var(--shadow); text-align: center; border: 1px solid var(--border); }
+        .header h1 { color: var(--primary); font-size: 24px; font-weight: 600; margin-bottom: 8px; }
+        .card { background: var(--white); border-radius: var(--radius-lg); padding: 20px; box-shadow: var(--shadow); border: 1px solid var(--border); margin-bottom: 20px; }
+        .card h3 { font-size: 18px; color: var(--primary); margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+        .btn { padding: 10px 16px; border-radius: var(--radius); border: none; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+        .btn-primary { background: var(--accent); color: white; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display: block; font-weight: 500; margin-bottom: 6px; font-size: 14px; }
+        .form-control { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); font-size: 14px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 14px; }
+        th { background: var(--light-gray); color: var(--primary); font-weight: 600; }
+        .badge { padding: 4px 8px; border-radius: 99px; font-size: 12px; font-weight: 600; }
+        .badge-success { background: #d4edda; color: #155724; }
+        .badge-warning { background: #fff3cd; color: #856404; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+        .tab-btn { padding: 10px 20px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--white); cursor: pointer; font-weight: 600; }
+        .tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+    </style>
+    <link rel="stylesheet" href="css/transicion-zoom.css">
+    <script src="utils/transicion-zoom.js"></script>
+    <link rel="manifest" href="manifest.json">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-file-invoice-dollar"></i> Nómina Electrónica DIAN</h1>
+            <p>Gestión de empleados, liquidación de haberes y transmisión ante la DIAN (CUNE)</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('nominas')">Liquidaciones y Emisión</button>
+            <button class="tab-btn" onclick="switchTab('empleados')">Gestión de Empleados</button>
+        </div>
+
+        <!-- SECCIÓN NÓMINAS -->
+        <div id="sectionNominas">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h3><i class="fas fa-calculator"></i> Liquidar Nueva Nómina</h3>
+                </div>
+                <form id="payrollForm" onsubmit="liquidarNomina(event)" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px;">
+                    <div class="form-group">
+                        <label>Empleado *</label>
+                        <select id="payrollEmployee" class="form-control" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Inicio Periodo *</label>
+                        <input type="date" id="startDate" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Fin Periodo *</label>
+                        <input type="date" id="endDate" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Días Trabajados</label>
+                        <input type="number" id="workedDays" class="form-control" value="30" min="1" max="31">
+                    </div>
+                    <div class="form-group">
+                        <label>Aux. Transporte Adicional</label>
+                        <input type="number" id="transpAssistance" class="form-control" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label>Bonificaciones / Comisiones</label>
+                        <input type="number" id="bonusesInput" class="form-control" value="0">
+                    </div>
+                    <div class="form-group" style="grid-column: 1 / -1;">
+                        <button type="submit" class="btn btn-success"><i class="fas fa-check"></i> Calcular y Guardar Liquidación</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <h3><i class="fas fa-list"></i> Historial de Liquidaciones y Transmisión DIAN</h3>
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Empleado</th>
+                                <th>Periodo</th>
+                                <th>Total Devengado</th>
+                                <th>Deducciones</th>
+                                <th>Neto a Pagar</th>
+                                <th>Estado DIAN</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="payrollTableBody">
+                            <tr><td colspan="7" style="text-align: center;">Cargando liquidaciones...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECCIÓN EMPLEADOS -->
+        <div id="sectionEmpleados" style="display: none;">
+            <div class="card">
+                <h3><i class="fas fa-user-plus"></i> Registrar Empleado</h3>
+                <form id="employeeForm" onsubmit="saveEmployee(event)" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px;">
+                    <div class="form-group">
+                        <label>Primer Nombre *</label>
+                        <input type="text" id="empFirstName" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Primer Apellido *</label>
+                        <input type="text" id="empFirstSurname" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Número Cédula (DNI) *</label>
+                        <input type="text" id="empDni" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Salario Mensual (COP) *</label>
+                        <input type="number" id="empSalary" class="form-control" required step="1000">
+                    </div>
+                    <div class="form-group">
+                        <label>Banco (ej. Bancolombia)</label>
+                        <input type="text" id="empBank" class="form-control" placeholder="Bancolombia">
+                    </div>
+                    <div class="form-group">
+                        <label>Número de Cuenta</label>
+                        <input type="text" id="empAccount" class="form-control" placeholder="000000000">
+                    </div>
+                    <div class="form-group" style="grid-column: 1 / -1;">
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Guardar Empleado</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <h3><i class="fas fa-users"></i> Listado de Empleados</h3>
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nombre Completo</th>
+                                <th>Cédula (DNI)</th>
+                                <th>Salario Base</th>
+                                <th>Banco / Cuenta</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="employeesTableBody">
+                            <tr><td colspan="5" style="text-align: center;">Cargando empleados...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="utils/notifications.js" type="module"></script>
+    <script src="utils/navigation.js" type="module"></script>
+    <script type="module">
+        import { apiFetch } from './utils/api.js';
+        import { getToken } from './auth.js';
+        import { showNotification } from './utils/notifications.js';
+
+        window.switchTab = function(tab) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            if (tab === 'nominas') {
+                document.querySelectorAll('.tab-btn')[0].classList.add('active');
+                document.getElementById('sectionNominas').style.display = 'block';
+                document.getElementById('sectionEmpleados').style.display = 'none';
+                loadPayrolls();
+            } else {
+                document.querySelectorAll('.tab-btn')[1].classList.add('active');
+                document.getElementById('sectionNominas').style.display = 'none';
+                document.getElementById('sectionEmpleados').style.display = 'block';
+                loadEmployees();
+            }
+        };
+
+        async function loadEmployees() {
+            try {
+                const token = getToken();
+                const list = await apiFetch('/payroll/employees', 'GET', null, token);
+                const tbody = document.getElementById('employeesTableBody');
+                const select = document.getElementById('payrollEmployee');
+
+                select.innerHTML = '<option value="">Selecciona un empleado</option>';
+                if (!list.length) {
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">No hay empleados registrados.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = list.map(e => `
+                    <tr>
+                        <td><strong>${e.firstName} ${e.firstSurname}</strong></td>
+                        <td>${e.dni}</td>
+                        <td>$${Number(e.salary).toLocaleString('es-CO')}</td>
+                        <td>${e.bankName || 'N/A'} (${e.accountType || 'AHORROS'})</td>
+                        <td>
+                            <button class="btn btn-danger" style="padding:4px 8px; font-size:12px;" onclick="deleteEmployee('${e._id}')"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `).join('');
+
+                list.forEach(e => {
+                    select.innerHTML += `<option value="${e._id}">${e.firstName} ${e.firstSurname} (DNI: ${e.dni})</option>`;
+                });
+            } catch (e) {
+                console.error(e);
+                showNotification('Error al cargar empleados', 'error');
+            }
+        }
+
+        window.saveEmployee = async function(e) {
+            e.preventDefault();
+            try {
+                const token = getToken();
+                const data = {
+                    firstName: document.getElementById('empFirstName').value.trim(),
+                    firstSurname: document.getElementById('empFirstSurname').value.trim(),
+                    dni: document.getElementById('empDni').value.trim(),
+                    salary: parseFloat(document.getElementById('empSalary').value) || 0,
+                    bankName: document.getElementById('empBank').value.trim(),
+                    accountNumber: document.getElementById('empAccount').value.trim()
+                };
+                await apiFetch('/payroll/employees', 'POST', data, token);
+                showNotification('Empleado registrado con éxito', 'success');
+                document.getElementById('employeeForm').reset();
+                loadEmployees();
+            } catch (err) {
+                showNotification('Error: ' + err.message, 'error');
+            }
+        };
+
+        window.deleteEmployee = async function(id) {
+            if (!confirm('¿Desactivar este empleado?')) return;
+            try {
+                const token = getToken();
+                await apiFetch(`/payroll/employees/${id}`, 'DELETE', null, token);
+                showNotification('Empleado desactivado', 'success');
+                loadEmployees();
+            } catch (err) {
+                showNotification('Error al eliminar', 'error');
+            }
+        };
+
+        async function loadPayrolls() {
+            try {
+                const token = getToken();
+                const list = await apiFetch('/payroll', 'GET', null, token);
+                const tbody = document.getElementById('payrollTableBody');
+
+                if (!list.length) {
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">No hay liquidaciones de nómina.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = list.map(p => {
+                    const emp = p.employee || {};
+                    const start = new Date(p.settlementStartDate).toLocaleDateString('es-CO');
+                    const end = new Date(p.settlementEndDate).toLocaleDateString('es-CO');
+                    const badge = p.dianIsValid 
+                        ? '<span class="badge badge-success">✓ Emitida DIAN (CUNE)</span>' 
+                        : '<span class="badge badge-warning">Pendiente DIAN</span>';
+
+                    return `
+                        <tr>
+                            <td><strong>${emp.firstName || ''} ${emp.firstSurname || ''}</strong><br><small>${emp.dni || ''}</small></td>
+                            <td>${start} al ${end}</td>
+                            <td>$${Number(p.totalEarned).toLocaleString('es-CO')}</td>
+                            <td>$${Number(p.totalDeductions).toLocaleString('es-CO')}</td>
+                            <td><strong>$${Number(p.totalPayable).toLocaleString('es-CO')}</strong></td>
+                            <td>${badge}<br><small>${p.dianCune ? 'CUNE: ' + p.dianCune.substring(0, 16) + '...' : ''}</small></td>
+                            <td>
+                                ${!p.dianIsValid ? `<button class="btn btn-primary" style="padding:6px 10px; font-size:12px;" onclick="emitirNominaDian('${p._id}')"><i class="fas fa-paper-plane"></i> Emitir DIAN</button>` : '<span style="color:var(--success); font-weight:600;"><i class="fas fa-check-circle"></i> Transmitida</span>'}
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch (e) {
+                console.error(e);
+                showNotification('Error al cargar nóminas', 'error');
+            }
+        }
+
+        window.liquidarNomina = async function(e) {
+            e.preventDefault();
+            try {
+                const token = getToken();
+                const data = {
+                    employeeId: document.getElementById('payrollEmployee').value,
+                    settlementStartDate: document.getElementById('startDate').value,
+                    settlementEndDate: document.getElementById('endDate').value,
+                    workedDays: parseInt(document.getElementById('workedDays').value) || 30,
+                    transportationAssistance: parseFloat(document.getElementById('transpAssistance').value) || 0,
+                    bonuses: parseFloat(document.getElementById('bonusesInput').value) || 0
+                };
+                await apiFetch('/payroll/liquidar', 'POST', data, token);
+                showNotification('Nómina liquidada con éxito', 'success');
+                loadPayrolls();
+            } catch (err) {
+                showNotification('Error al liquidar: ' + err.message, 'error');
+            }
+        };
+
+        window.emitirNominaDian = async function(id) {
+            if (!confirm('¿Transmitir este comprobante de nómina a la DIAN?')) return;
+            try {
+                const token = getToken();
+                showNotification('Transmitiendo a la DIAN...', 'info');
+                const res = await apiFetch(`/payroll/${id}/emitir-dian`, 'POST', {}, token);
+                showNotification('¡Nómina transmitida con éxito! CUNE generado.', 'success');
+                loadPayrolls();
+            } catch (err) {
+                showNotification('Error DIAN: ' + err.message, 'error');
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadEmployees();
+            loadPayrolls();
+        });
+    </script>
+</body>
+</html>

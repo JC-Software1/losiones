@@ -33,6 +33,8 @@ async function loadSettings() {
             if (document.getElementById('matiasFrom')) document.getElementById('matiasFrom').value = config.from || '';
             if (document.getElementById('matiasTo')) document.getElementById('matiasTo').value = config.to || '';
             if (document.getElementById('matiasCurrentNumber')) document.getElementById('matiasCurrentNumber').value = config.currentNumber || '';
+            if (document.getElementById('defaultTaxType')) document.getElementById('defaultTaxType').value = config.defaultTaxType || 'NINGUNO';
+            if (document.getElementById('defaultTaxPercent')) document.getElementById('defaultTaxPercent').value = config.defaultTaxPercent !== undefined ? config.defaultTaxPercent : 0;
             
             localStorage.setItem('facturacionElectronicaActiva', enabled);
         }
@@ -65,7 +67,9 @@ window.saveSettings = async function() {
             prefix: document.getElementById('matiasPrefix') ? document.getElementById('matiasPrefix').value.trim() : 'FEV',
             from: document.getElementById('matiasFrom') ? parseInt(document.getElementById('matiasFrom').value) || 1 : 1,
             to: document.getElementById('matiasTo') ? parseInt(document.getElementById('matiasTo').value) || 1000 : 1000,
-            currentNumber: document.getElementById('matiasCurrentNumber') ? parseInt(document.getElementById('matiasCurrentNumber').value) || 1 : 1
+            currentNumber: document.getElementById('matiasCurrentNumber') ? parseInt(document.getElementById('matiasCurrentNumber').value) || 1 : 1,
+            defaultTaxType: document.getElementById('defaultTaxType') ? document.getElementById('defaultTaxType').value : 'NINGUNO',
+            defaultTaxPercent: document.getElementById('defaultTaxPercent') ? parseFloat(document.getElementById('defaultTaxPercent').value) || 0 : 0
         };
 
         await apiFetch('/auth/config/matias', 'PUT', payload);
