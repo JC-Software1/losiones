@@ -10,6 +10,7 @@ const {
     dateRangeCondition
 } = require("../helpers/pagination");
 
+
 // Normaliza el método de pago (efectivo | transferencia)
 const normalizarMetodoPago = (m) =>
     (typeof m === "string" && ["efectivo", "transferencia"].includes(m.toLowerCase()))
@@ -703,8 +704,8 @@ router.get("/", auth, checkPermission('verVentas'), async (req, res) => {
     try {
         // Filtrar por usuario si es vendedor, todo si es admin (a menos que esté inspeccionando uno)
         const query = (req.user.tipo === 1 || req.user.linkedVendedor)
-            ? { user: req.user.linkedVendedor || req.user.id }  
-            : {};                     
+            ? { user: req.user.linkedVendedor || req.user.id }
+            : {};
 
         const sales = await Sale.find(query).sort({ saleDate: -1 });
         res.json(sales);
