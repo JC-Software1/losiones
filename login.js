@@ -286,13 +286,11 @@ if (btnDemo) {
                 localStorage.setItem("userName", userInfo.username || "demo");
                 localStorage.setItem("userType", String(userInfo.tipo ?? "2"));
             }
-            if (response.worker && response.worker.id) {
-                sessionStorage.setItem("adminMode", "true");
-                sessionStorage.setItem("vendedorId", response.worker.id);
-                sessionStorage.setItem("vendedorName", response.worker.name || "Trabajador Demo");
-            }
+            sessionStorage.removeItem("adminMode");
+            sessionStorage.removeItem("vendedorId");
+            sessionStorage.removeItem("vendedorName");
             sessionStorage.setItem("showReferralWelcome", "1");
-            window.location.href = "categories.html";
+            window.location.href = "GestorVendedores.html";
         } catch (error) {
             console.error("Error en demo:", error);
             showNotification(`No se pudo abrir la demo: ${error.message}`, "error");
