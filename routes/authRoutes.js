@@ -564,12 +564,15 @@ router.delete("/vendedor/:id", auth, async (req, res) => {
       return res.status(400).json({ error: "El usuario no es un vendedor" });
     }
 
-    // Si es tipo 2, verificar que el vendedor esté asignado
+    // Si es tipo 2, verificar que el vendedor pertenezca al jefe o esté asignado
     if (req.user.tipo === 2) {
-      const asignacion = await VendedorAsignado.findOne({
-        administrador: req.user.id,
-        vendedor: vendedor._id
-      });
+      const esJefeDirecto = vendedor.jefe && vendedor.jefe.toString() === req.user.id;
+      const asignacion = esJefeDirecto
+        ? true
+        : await VendedorAsignado.findOne({
+            administrador: req.user.id,
+            vendedor: vendedor._id
+          });
 
       if (!asignacion) {
         return res.status(403).json({ error: "No tienes permiso para eliminar este vendedor" });
@@ -637,8 +640,8 @@ router.get('/vendedor/:id/permisos-detallados', auth, async (req, res) => {
             return res.status(404).json({ error: 'Vendedor no encontrado' });
         }
         
-        // Verificar que el vendedor pertenezca al jefe actual
-        if (vendedor.jefe && vendedor.jefe.toString() !== req.user.id) {
+        // Verificar que el vendedor pertenezca al jefe actual (o sea superadmin)
+        if (req.user.tipo !== 3 && vendedor.jefe && vendedor.jefe.toString() !== req.user.id) {
             return res.status(403).json({ error: 'Este vendedor no está asignado a ti' });
         }
         
@@ -669,8 +672,8 @@ router.put('/vendedor/:id/permisos-detallados', auth, async (req, res) => {
             return res.status(404).json({ error: 'Vendedor no encontrado' });
         }
         
-        // Verificar que el vendedor pertenezca al jefe actual
-        if (vendedor.jefe && vendedor.jefe.toString() !== req.user.id) {
+        // Verificar que el vendedor pertenezca al jefe actual (o sea superadmin)
+        if (req.user.tipo !== 3 && vendedor.jefe && vendedor.jefe.toString() !== req.user.id) {
             return res.status(403).json({ error: 'Este vendedor no está asignado a ti' });
         }
         

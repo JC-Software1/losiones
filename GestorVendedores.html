@@ -17,6 +17,7 @@
       --beige-50: #faf8f3; --beige-100: #f2ece0; --beige-200: #e7ddc9; --beige-300: #d8c8a8;
       --ink: #26221c; --muted: #7c7466;
       --green-50: #eef6f1; --green-100: #dcece3; --green-500: #3f9e70; --green-700: #245f46;
+      --danger: #c94444;
       --shadow: 0 10px 30px rgba(38,34,28,0.08); --radius: 20px;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -84,8 +85,25 @@
     .modal-head { display: flex; align-items: center; justify-content: space-between; padding: 20px 22px; border-bottom: 1px solid var(--beige-200); }
     .modal-head h2 { font-size: 18px; font-weight: 800; }
     .modal-close { border: none; background: var(--beige-100); width: 34px; height: 34px; border-radius: 10px; cursor: pointer; font-size: 18px; }
-    .modal-body { padding: 20px 22px; }
-    @media (max-width: 600px) { .wrap { padding: 16px 12px 90px; } }
+    .modal-body { padding: 20px 22px; max-height: 66vh; overflow-y: auto; }
+    .modal-footer { padding: 16px 22px; border-top: 1px solid var(--beige-200); display: flex; gap: 10px; justify-content: flex-end; background: var(--beige-50); }
+    .bulk-actions { display: flex; gap: 8px; margin-bottom: 16px; }
+    .bulk-actions button { flex: 1; padding: 9px 14px; font-size: 13px; justify-content: center; }
+    .permisos-section { margin-bottom: 20px; }
+    .permisos-section:last-child { margin-bottom: 0; }
+    .permisos-section-title { font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+    .permisos-section-title i { color: var(--green-700); }
+    .permission-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 14px; background: var(--beige-50); border: 1px solid var(--beige-200); border-radius: 12px; margin-bottom: 8px; }
+    .permission-info { flex: 1; }
+    .permission-name { font-size: 13.5px; font-weight: 600; color: var(--ink); margin-bottom: 2px; }
+    .permission-desc { font-size: 12px; color: var(--muted); }
+    .toggle-switch { position: relative; width: 46px; height: 25px; flex-shrink: 0; }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider { position: absolute; cursor: pointer; inset: 0; background-color: var(--beige-300); transition: 0.25s; border-radius: 26px; }
+    .toggle-slider:before { position: absolute; content: ""; height: 19px; width: 19px; left: 3px; bottom: 3px; background-color: #fff; transition: 0.25s; border-radius: 50%; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+    .toggle-switch input:checked + .toggle-slider { background-color: var(--green-500); }
+    .toggle-switch input:checked + .toggle-slider:before { transform: translateX(21px); }
+    @media (max-width: 600px) { .wrap { padding: 16px 12px 90px; } .bulk-actions { flex-direction: column; } }
   </style>
 </head>
 
@@ -131,6 +149,134 @@
     </section>
   </main>
 
+  <!-- Modal de Permisos Detallados -->
+  <div class="modal-overlay" id="modalPermisos">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="modalPermisosTitulo">Gestionar Permisos Detallados</h2>
+        <button class="modal-close" id="btnCerrarPermisos">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="bulk-actions">
+          <button type="button" id="btnActivarTodos" class="btn btn-ghost"><i class="fas fa-check"></i> Activar Todos</button>
+          <button type="button" id="btnDesactivarTodos" class="btn btn-danger"><i class="fas fa-xmark"></i> Desactivar Todos</button>
+        </div>
+
+        <div class="permisos-section">
+          <div class="permisos-section-title"><i class="fas fa-box"></i> Productos</div>
+          <div class="permission-item">
+            <div class="permission-info"><div class="permission-name">Ver Productos</div><div class="permission-desc">Permite ver la lista de productos</div></div>
+            <label class="toggle-switch"><input type="checkbox" data-permission="verProductos"><span class="toggle-slider"></span></label>
+          </div>
+          <div class="permission-item">
+            <div class="permission-info"><div class="permission-name">Crear Productos</div><div class="permission-desc">Permite agregar nuevos productos al inventario</div></div>
+            <label class="toggle-switch"><input type="checkbox" data-permission="crearProductos"><span class="toggle-slider"></span></label>
+          </div>
+          <div class="permission-item">
+            <div class="permission-info"><div class="permission-name">Editar Productos</div><div class="permission-desc">Permite modificar información de productos</div></div>
+            <label class="toggle-switch"><input type="checkbox" data-permission="editarProductos"><span class="toggle-slider"></span></label>
+          </div>
+          <div class="permission-item">
+            <div class="permission-info"><div class="permission-name">Eliminar Productos</div><div class="permission-desc">Permite eliminar productos del inventario</div></div>
+            <label class="toggle-switch"><input type="checkbox" data-permission="eliminarProductos"><span class="toggle-slider"></span></label>
+          </div>
+          <div class="permission-item">
+            <div class="permission-info"><div class="permission-name">Marcar como Vendido</div><div class="permission-desc">Permite marcar productos como vendidos</div></div>
+            <label class="toggle-switch"><input type="checkbox" data-permission="marcarVendido"><span class="toggle-slider"></span></label>
+          </div>
+        </div>
+
+        <div class="permisos-section">
+          <div class="permisos-section-title"><i class="fas fa-cart-shopping"></i> Ventas</div>
+          <div class="permission-item">
+            <div class="permission-info"><div class="permission-name">Ver Ventas</div><div class="permission-desc">Permite ver la lista de ventas activas</div></div>
+            <label class="toggle-switch"><input type="checkbox" data-permission="verVentas"><span class="toggle-slider"></span></label>
+          </div>
+          <div class="permission-item">
+            <div class="permission-info"><div class="permission-name">Crear Ventas</div><div class="permission-desc">Permite registrar nuevas ventas</div></div>
+            <label class="toggle-switch"><input type="checkbox" data-permission="crearVentas"><span class="toggle-slider"></span></label>
+          </div>
+          <div class="permission-item">
+            <div class="permission-info"><div class="permission-name">Editar Ventas</div><div class="permission-desc">Permite modificar información de ventas</div></div>
+            <label class="toggle-switch"><input type="checkbox" data-permission="editarVentas"><span class="toggle-slider"></span></label>
+          </div>
+          <div class="permission-item">
+            <div class="permission-info"><div class="permission-name">Eliminar Ventas</div><div class="permission-desc">Permite eliminar ventas del sistema</div></div>
+            <label class="toggle-switch"><input type="checkbox" data-permission="eliminarVentas"><span class="toggle-slider"></span></label>
+          </div>
+          <div class="permission-item">
+            <div class="permission-info"><div class="permission-name">Agregar Abonos</div><div class="permission-desc">Permite registrar pagos a las ventas</div></div>
+            <label class="toggle-switch"><input type="checkbox" data-permission="agregarAbonos"><span class="toggle-slider"></span></label>
+          </div>
+          <div class="permission-item">
+            <div class="permission-info"><div class="permission-name">Eliminar Abonos</div><div class="permission-desc">Permite eliminar pagos registrados</div></div>
+            <label class="toggle-switch"><input type="checkbox" data-permission="eliminarAbonos"><span class="toggle-slider"></span></label>
+          </div>
+          <div class="permission-item">
+            <div class="permission-info"><div class="permission-name">Ver Ventas Liquidadas</div><div class="permission-desc">Permite ver historial de ventas liquidadas</div></div>
+            <label class="toggle-switch"><input type="checkbox" data-permission="verVentasLiquidadas"><span class="toggle-slider"></span></label>
+          </div>
+        </div>
+
+        <div class="permisos-section">
+          <div class="permisos-section-title"><i class="fas fa-receipt"></i> Gastos</div>
+          <div class="permission-item">
+            <div class="permission-info"><div class="permission-name">Ver Gastos</div><div class="permission-desc">Permite ver la lista de gastos</div></div>
+            <label class="toggle-switch"><input type="checkbox" data-permission="verGastos"><span class="toggle-slider"></span></label>
+          </div>
+          <div class="permission-item">
+            <div class="permission-info"><div class="permission-name">Crear Gastos</div><div class="permission-desc">Permite registrar nuevos gastos</div></div>
+            <label class="toggle-switch"><input type="checkbox" data-permission="crearGastos"><span class="toggle-slider"></span></label>
+          </div>
+          <div class="permission-item">
+            <div class="permission-info"><div class="permission-name">Editar Gastos</div><div class="permission-desc">Permite modificar gastos registrados</div></div>
+            <label class="toggle-switch"><input type="checkbox" data-permission="editarGastos"><span class="toggle-slider"></span></label>
+          </div>
+          <div class="permission-item">
+            <div class="permission-info"><div class="permission-name">Eliminar Gastos</div><div class="permission-desc">Permite eliminar gastos del sistema</div></div>
+            <label class="toggle-switch"><input type="checkbox" data-permission="eliminarGastos"><span class="toggle-slider"></span></label>
+          </div>
+        </div>
+
+        <div class="permisos-section">
+          <div class="permisos-section-title"><i class="fas fa-cash-register"></i> Liquidación</div>
+          <div class="permission-item">
+            <div class="permission-info"><div class="permission-name">Realizar Liquidación</div><div class="permission-desc">Permite realizar el proceso de liquidación del día</div></div>
+            <label class="toggle-switch"><input type="checkbox" data-permission="realizarLiquidacion"><span class="toggle-slider"></span></label>
+          </div>
+          <div class="permission-item">
+            <div class="permission-info"><div class="permission-name">Ver Historial de Liquidaciones</div><div class="permission-desc">Permite ver liquidaciones anteriores</div></div>
+            <label class="toggle-switch"><input type="checkbox" data-permission="verHistorialLiquidaciones"><span class="toggle-slider"></span></label>
+          </div>
+        </div>
+
+        <div class="permisos-section">
+          <div class="permisos-section-title"><i class="fas fa-chart-line"></i> Reportes</div>
+          <div class="permission-item">
+            <div class="permission-info"><div class="permission-name">Ver Reportes</div><div class="permission-desc">Permite acceder a reportes y estadísticas</div></div>
+            <label class="toggle-switch"><input type="checkbox" data-permission="verReportes"><span class="toggle-slider"></span></label>
+          </div>
+          <div class="permission-item">
+            <div class="permission-info"><div class="permission-name">Exportar Reportes</div><div class="permission-desc">Permite exportar reportes a PDF o Excel</div></div>
+            <label class="toggle-switch"><input type="checkbox" data-permission="exportarReportes"><span class="toggle-slider"></span></label>
+          </div>
+        </div>
+
+        <div class="permisos-section">
+          <div class="permisos-section-title"><i class="fas fa-dollar-sign"></i> Información Financiera</div>
+          <div class="permission-item">
+            <div class="permission-info"><div class="permission-name">Ver Costos y Ganancias</div><div class="permission-desc">Permite ver precios de costo y márgenes de ganancia</div></div>
+            <label class="toggle-switch"><input type="checkbox" data-permission="verCostosYGanancias"><span class="toggle-slider"></span></label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btnCancelarPermisos" class="btn btn-ghost">Cancelar</button>
+        <button type="button" id="btnGuardarPermisos" class="btn btn-primary" style="width: auto;"><i class="fas fa-save"></i> Guardar Cambios</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast-mejora"></div>
   <script type="module">
     import { apiFetch } from "./utils/api.js";
@@ -140,6 +286,13 @@
     if (!isAuthenticated() || !info || (info.tipo !== 2 && info.tipo !== 3)) {
       window.location.href = "index.html";
     }
+    if (info) {
+      const bizEl = document.getElementById("bizInfo");
+      if (bizEl) bizEl.textContent = info.businessName || info.name || "Tu negocio";
+    }
+
+    let trabajadoresCargados = [];
+    let trabajadorPermisosId = null;
 
     let toastTimer;
     function showToast(msg, type = "ok") {
@@ -153,27 +306,108 @@
 
     function esc(s) { return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 
-    function showPermisos(id) {
-      showToast('Permisos del trabajador ID ' + id, 'info');
+    function findWorker(id) {
+      return trabajadoresCargados.find(w => String(w._id) === String(id)) || null;
     }
 
-    function showInspeccionar(id) {
-      showToast('Inspeccionando trabajador ID ' + id, 'info');
+    async function showPermisos(id) {
+      const worker = findWorker(id);
+      trabajadorPermisosId = id;
+      const titulo = document.getElementById("modalPermisosTitulo");
+      if (titulo) {
+        titulo.textContent = worker ? `Permisos de ${worker.name}` : "Gestionar Permisos Detallados";
+      }
+
+      const btnGuardar = document.getElementById("btnGuardarPermisos");
+      btnGuardar.disabled = true;
+      btnGuardar.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Cargando...';
+
+      try {
+        const data = await apiFetch(`/auth/vendedor/${id}/permisos-detallados`, "GET");
+        const permisos = data.permisosDetallados || {};
+        document.querySelectorAll("#modalPermisos [data-permission]").forEach(checkbox => {
+          const permiso = checkbox.getAttribute("data-permission");
+          checkbox.checked = Boolean(permisos[permiso]);
+        });
+        document.getElementById("modalPermisos").classList.add("show");
+      } catch (err) {
+        showToast("Error al cargar permisos: " + err.message, "error");
+      } finally {
+        btnGuardar.disabled = false;
+        btnGuardar.innerHTML = '<i class="fas fa-save"></i> Guardar Cambios';
+      }
+    }
+
+    function cerrarModalPermisos() {
+      document.getElementById("modalPermisos").classList.remove("show");
+      trabajadorPermisosId = null;
+    }
+
+    async function guardarPermisos() {
+      if (!trabajadorPermisosId) return;
+      const btnGuardar = document.getElementById("btnGuardarPermisos");
+      btnGuardar.disabled = true;
+      btnGuardar.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Guardando...';
+
+      try {
+        const nuevosPermisos = {};
+        document.querySelectorAll("#modalPermisos [data-permission]").forEach(checkbox => {
+          const permiso = checkbox.getAttribute("data-permission");
+          nuevosPermisos[permiso] = checkbox.checked;
+        });
+
+        await apiFetch(`/auth/vendedor/${trabajadorPermisosId}/permisos-detallados`, "PUT", {
+          permisosDetallados: nuevosPermisos
+        });
+
+        showToast("Permisos actualizados exitosamente", "success");
+        cerrarModalPermisos();
+        await cargarTrabajadores();
+      } catch (err) {
+        showToast("Error al guardar permisos: " + err.message, "error");
+      } finally {
+        btnGuardar.disabled = false;
+        btnGuardar.innerHTML = '<i class="fas fa-save"></i> Guardar Cambios';
+      }
+    }
+
+    async function showInspeccionar(id) {
+      const worker = findWorker(id);
+      const nombre = worker ? `${worker.name} (@${worker.username})` : `ID ${id}`;
+      if (!confirm(`Modo Administrador\n\nVas a acceder al panel de ventas del vendedor:\n${nombre}\n\n¿Continuar?`)) {
+        return;
+      }
+
+      try {
+        await apiFetch(`/auth/link-vendedor/${id}`, "POST");
+        sessionStorage.setItem("adminMode", "true");
+        sessionStorage.setItem("vendedorId", id);
+        sessionStorage.setItem("vendedorName", worker ? worker.name : "Trabajador");
+        window.location.href = "categories.html";
+      } catch (err) {
+        console.error("Error al iniciar modo inspección:", err);
+        showToast("No se pudo establecer el enlace permanente, continuando...", "error");
+        sessionStorage.setItem("adminMode", "true");
+        sessionStorage.setItem("vendedorId", id);
+        sessionStorage.setItem("vendedorName", worker ? worker.name : "Trabajador");
+        setTimeout(() => { window.location.href = "categories.html"; }, 1200);
+      }
     }
 
     async function cargarTrabajadores() {
       try {
         const data = await apiFetch("/admin/trabajadores", "GET");
+        trabajadoresCargados = Array.isArray(data) ? data : [];
         const list = document.getElementById("workersList");
         const countEl = document.getElementById("workersCount");
-        if (data.length === 0) {
+        if (trabajadoresCargados.length === 0) {
           countEl.textContent = "Aún no tienes trabajadores vinculados.";
           list.innerHTML = '';
           document.getElementById("abrirModalBtn").disabled = false;
           return;
         }
-        countEl.textContent = `${data.length} trabajador${data.length === 1 ? "" : "s"} vinculado${data.length === 1 ? "" : "s"}`;
-        list.innerHTML = data.map(w => {
+        countEl.textContent = `${trabajadoresCargados.length} trabajador${trabajadoresCargados.length === 1 ? "" : "es"} vinculado${trabajadoresCargados.length === 1 ? "" : "s"}`;
+        list.innerHTML = trabajadoresCargados.map(w => {
           const bloqueado = w.bloqueado;
           return `
           <div class="item">
@@ -183,9 +417,9 @@
             </div>
             <div style="display:flex;gap:6px;align-items:center">
               <span class="pill ${bloqueado ? 'off' : 'ok'}">${bloqueado ? 'Bloqueado' : 'Activo'}</span>
-              <button class="action-btn action-btn-primary" onclick="showInspeccionar(${w._id})">I</button>
-              <button class="action-btn action-btn-secondary" onclick="showPermisos(${w._id})">P</button>
-              <button class="action-btn action-btn-danger" onclick="if(confirm('¿Eliminar trabajador ID ${w._id}?')){showToast('Eliminando...', 'error')}">E</button>
+              <button class="action-btn action-btn-primary" title="Inspeccionar" data-id="${w._id}" onclick="showInspeccionar(this.dataset.id)">I</button>
+              <button class="action-btn action-btn-secondary" title="Permisos" data-id="${w._id}" onclick="showPermisos(this.dataset.id)">P</button>
+              <button class="action-btn action-btn-danger" title="Eliminar" data-id="${w._id}" onclick="eliminarTrabajador(this.dataset.id)">E</button>
             </div>
           </div>`;
         }).join("");
@@ -196,9 +430,18 @@
       }
     }
 
-    function eliminarTrabajador(id) {
-      if (confirm("¿Eliminar trabajador ID " + id + "?")) {
-        showToast("Eliminando...", "error");
+    async function eliminarTrabajador(id) {
+      const worker = findWorker(id);
+      const nombre = worker ? worker.name : `ID ${id}`;
+      if (!confirm(`¿Estás seguro de que deseas eliminar al trabajador ${nombre}?\n\nEsta acción no se puede deshacer y eliminará al trabajador de la base de datos.`)) {
+        return;
+      }
+      try {
+        await apiFetch(`/auth/vendedor/${id}`, "DELETE");
+        showToast("Trabajador eliminado exitosamente", "success");
+        await cargarTrabajadores();
+      } catch (err) {
+        showToast("Error al eliminar: " + err.message, "error");
       }
     }
 
@@ -242,7 +485,31 @@
       if (confirm("¿Cerrar sesión?")) logout();
     });
 
+    document.getElementById("btnCerrarPermisos").addEventListener("click", cerrarModalPermisos);
+    document.getElementById("btnCancelarPermisos").addEventListener("click", cerrarModalPermisos);
+    document.getElementById("btnGuardarPermisos").addEventListener("click", guardarPermisos);
+    document.getElementById("btnActivarTodos").addEventListener("click", () => {
+      document.querySelectorAll("#modalPermisos [data-permission]").forEach(cb => { cb.checked = true; });
+    });
+    document.getElementById("btnDesactivarTodos").addEventListener("click", () => {
+      document.querySelectorAll("#modalPermisos [data-permission]").forEach(cb => { cb.checked = false; });
+    });
+    document.getElementById("modalPermisos").addEventListener("click", (e) => {
+      if (e.target.id === "modalPermisos") cerrarModalPermisos();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && document.getElementById("modalPermisos").classList.contains("show")) {
+        cerrarModalPermisos();
+      }
+    });
+
+    window.showInspeccionar = showInspeccionar;
+    window.showPermisos = showPermisos;
+    window.eliminarTrabajador = eliminarTrabajador;
+    window.showToast = showToast;
+
     document.addEventListener("DOMContentLoaded", cargarTrabajadores);
   </script>
   <script src="utils/navigation.js" type="module"></script>
 </body>
+</html>
