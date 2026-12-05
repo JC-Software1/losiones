@@ -11,6 +11,7 @@ export function getToken() {
 // Eliminar token del localStorage
 export function removeToken() {
     localStorage.removeItem("authToken");
+    localStorage.removeItem("isDemo");
 }
 
 // Verificar si hay un token válido

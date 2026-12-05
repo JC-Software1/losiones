@@ -28,6 +28,9 @@ async function generarCodigoUnico() {
 }
 
 async function asegurarCodigoReferido(user) {
+    if (!user || user.esDemo) {
+        return null;
+    }
     if (!user.codigoReferido) {
         user.codigoReferido = await generarCodigoUnico();
         await user.save();

@@ -11,13 +11,64 @@
     let lastTapTime = 0;
     let tapCount = 0;
 
+    function isDemoAccount() {
+        const token = localStorage.getItem('authToken');
+        if (!token) return false;
+        try {
+            const payload = JSON.parse(atob(token.split('.')[1]));
+            if (payload && payload.esDemo === true) return true;
+        } catch (_) {}
+        return localStorage.getItem('isDemo') === '1';
+    }
+
     function init() {
         injectStyles();
         document.addEventListener('click', handleGlobalClick);
         document.addEventListener('touchstart', handleGlobalTouch, { passive: true });
         injectSupportButton();
+        if (isDemoAccount()) {
+            injectDemoRegisterButton();
+        }
         setTimeout(showLoginModals, 800);
         console.log('🎯 Global Navigation System Initialized (Triple-tap to open)');
+    }
+
+    function injectDemoRegisterButton() {
+        if (document.getElementById('demoCreateAccountFab')) return;
+        const a = document.createElement('a');
+        a.id = 'demoCreateAccountFab';
+        a.href = 'register.html';
+        a.innerHTML = '<i class="fas fa-user-plus"></i> Crear cuenta';
+        a.style.cssText = `
+            position: fixed;
+            left: 18px;
+            bottom: 18px;
+            height: 46px;
+            padding: 0 18px;
+            border-radius: 999px;
+            background: linear-gradient(160deg, #3f9e70, #245f46);
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-family: 'Inter', system-ui, sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+            box-shadow: 0 10px 25px rgba(47, 125, 91, 0.38);
+            z-index: 9998;
+            text-decoration: none;
+            transition: transform 0.2s ease, filter 0.2s ease;
+        `;
+        a.addEventListener('mouseenter', () => {
+            a.style.transform = 'translateY(-2px)';
+            a.style.filter = 'brightness(1.06)';
+        });
+        a.addEventListener('mouseleave', () => {
+            a.style.transform = 'translateY(0)';
+            a.style.filter = 'none';
+        });
+        document.body.appendChild(a);
     }
 
     function injectSupportButton() {
@@ -53,6 +104,10 @@
     }
 
     function showLoginModals() {
+        if (isDemoAccount()) {
+            sessionStorage.removeItem('showReferralWelcome');
+            return;
+        }
         let congrats = [];
         try {
             congrats = JSON.parse(sessionStorage.getItem('pendingCongrats') || '[]');

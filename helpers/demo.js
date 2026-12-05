@@ -54,6 +54,15 @@ async function ensureDemo() {
         });
     }
 
+    if (admin.codigoReferido) {
+        admin.codigoReferido = null;
+        await admin.save();
+    }
+    if (worker.codigoReferido) {
+        worker.codigoReferido = null;
+        await worker.save();
+    }
+
     await VendedorAsignado.findOneAndUpdate(
         { administrador: admin._id, vendedor: worker._id },
         { administrador: admin._id, vendedor: worker._id, fechaAsignacion: new Date() },

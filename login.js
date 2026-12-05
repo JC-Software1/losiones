@@ -222,6 +222,7 @@ async function handleLogin(event) {
 
         // Guardar el token
         setToken(response.token);
+        localStorage.removeItem("isDemo");
 
         // Obtener información del usuario del token
         const userInfo = getUserInfo();
@@ -286,10 +287,11 @@ if (btnDemo) {
                 localStorage.setItem("userName", userInfo.username || "demo");
                 localStorage.setItem("userType", String(userInfo.tipo ?? "2"));
             }
+            localStorage.setItem("isDemo", "1");
+            sessionStorage.removeItem("showReferralWelcome");
             sessionStorage.removeItem("adminMode");
             sessionStorage.removeItem("vendedorId");
             sessionStorage.removeItem("vendedorName");
-            sessionStorage.setItem("showReferralWelcome", "1");
             window.location.href = "GestorVendedores.html";
         } catch (error) {
             console.error("Error en demo:", error);

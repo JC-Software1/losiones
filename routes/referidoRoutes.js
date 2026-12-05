@@ -10,6 +10,17 @@ router.get("/:userId", async (req, res) => {
         const user = await User.findById(req.params.userId);
         if (!user) return res.status(404).json({ error: "Usuario no encontrado" });
 
+        if (user.esDemo) {
+            return res.json({
+                codigoReferido: null,
+                referidosActivos: 0,
+                bonoMesGratis: false,
+                totalReferidos: 0,
+                referidos: [],
+                esDemo: true
+            });
+        }
+
         await asegurarCodigoReferido(user);
 
         const referidos = await Referido.find({ usuarioCreador: user._id, estado: "completado" })

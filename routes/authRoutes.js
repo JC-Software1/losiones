@@ -92,7 +92,7 @@ router.post("/demo", async (req, res) => {
     }
 
     const token = jwt.sign(
-      { id: admin._id, tipo: admin.tipo },
+      { id: admin._id, tipo: admin.tipo, esDemo: true },
       process.env.JWT_SECRET,
       { expiresIn: "1d" }
     );

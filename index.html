@@ -360,6 +360,35 @@
       color: var(--muted);
     }
 
+    .btn-register {
+      margin-top: 12px;
+      width: 100%;
+      max-width: 420px;
+      height: 48px;
+      border-radius: 14px;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: .2px;
+      color: var(--ink);
+      background: #fff;
+      border: 1.5px solid var(--beige-300);
+      box-shadow: 0 6px 16px rgba(38, 34, 28, .06);
+      transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      text-decoration: none;
+    }
+
+    .btn-register:hover {
+      transform: translateY(-2px);
+      border-color: var(--green-500);
+      box-shadow: 0 12px 24px rgba(38, 34, 28, .12);
+    }
+
     /* ============ Sección derecha: bienvenida ============ */
     .right {
       flex: 1;
@@ -749,6 +778,10 @@
           <i class="fas fa-play" aria-hidden="true"></i> Probar JC-C
         </button>
         <p class="demo-hint">Prueba el programa sin crear cuenta</p>
+
+        <a class="btn-register fx" href="register.html" style="animation-delay:.64s">
+          <i class="fas fa-user-plus" aria-hidden="true"></i> Crear cuenta
+        </a>
       </form>
     </section>
 
