@@ -73,6 +73,10 @@
     .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
     .pill.ok { background: var(--green-50); color: var(--green-700); }
     .pill.off { background: #fbeaea; color: var(--danger); }
+    .action-btn { margin-left: 4px; font-size: 12px; padding: 6px 10px; }
+    .action-btn-primary { background: var(--green-500); color: #fff; border: none; border-radius: 6px; }
+    .action-btn-secondary { background: var(--beige-100); color: var(--ink); border: none; border-radius: 6px; }
+    .action-btn-danger { background: #fbeaea; color: var(--danger); border: none; border-radius: 6px; }
     .modal-overlay { position: fixed; inset: 0; background: rgba(22,19,16,0.6); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; z-index: 1000; opacity: 0; visibility: hidden; transition: all .3s ease; }
     .modal-overlay.show { opacity: 1; visibility: visible; }
     .modal { background: #fff; width: 100%; max-width: 520px; max-height: 86vh; border-radius: 20px; overflow: hidden; transform: translateY(20px) scale(.95); transition: all .3s cubic-bezier(.175,.885,.32,1.275); }
@@ -98,11 +102,10 @@
     <section class="card">
       <h2>Crear trabajador</h2>
       <p class="sub">Abrirá un formulario para crear un nuevo trabajador bajo tu negocio.</p>
-      <!-- Botón que muestra el modal -->
       <button class="btn btn-primary" id="abrirModalBtn"><i class="fas fa-user-plus"></i> Registrar trabajador</button>
     </section>
 
-    <!-- Modal de creación de trabajador (oculto por defecto) -->
+    <!-- Modal hidden by default -->
     <div class="modal-overlay" id="modalOverlay">
       <div class="modal">
         <div class="modal-head">
@@ -128,11 +131,10 @@
     </section>
   </main>
 
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast-mejora"></div>
   <script type="module">
     import { apiFetch } from "./utils/api.js";
     import { logout, getUserInfo, isAuthenticated } from "./utils/auth.js";
-    import { showConfirm } from "./utils/notifications.js";
 
     const info = getUserInfo();
     if (!isAuthenticated() || !info || (info.tipo !== 2 && info.tipo !== 3)) {
@@ -140,16 +142,25 @@
     }
 
     let toastTimer;
-    function toast(msg, type = "ok") {
-      const el = document.getElementById("toast");
+    function showToast(msg, type = "ok") {
+      const el = document.getElementById("toast-mejora");
+      if (!el) return;
       el.textContent = msg;
       el.className = "toast show" + (type === "error" ? " error" : "");
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => el.className = "toast", 3000);
     }
+
     function esc(s) { return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 
-    // Cargar trabajadores al iniciar (se mantienen si ya existían)
+    function showPermisos(id) {
+      showToast('Permisos del trabajador ID ' + id, 'info');
+    }
+
+    function showInspeccionar(id) {
+      showToast('Inspeccionando trabajador ID ' + id, 'info');
+    }
+
     async function cargarTrabajadores() {
       try {
         const data = await apiFetch("/admin/trabajadores", "GET");
@@ -157,29 +168,40 @@
         const countEl = document.getElementById("workersCount");
         if (data.length === 0) {
           countEl.textContent = "Aún no tienes trabajadores vinculados.";
-          list.innerHTML = `<div class="empty">Aún no has creado trabajadores. Usa el formulario de arriba.</div>`;
-          // Asegurar que el botón y modal estén visiblesaunque esté vacío
+          list.innerHTML = '';
           document.getElementById("abrirModalBtn").disabled = false;
           return;
         }
         countEl.textContent = `${data.length} trabajador${data.length === 1 ? "" : "s"} vinculado${data.length === 1 ? "" : "s"}`;
-        list.innerHTML = data.map(w => `
+        list.innerHTML = data.map(w => {
+          const bloqueado = w.bloqueado;
+          return `
           <div class="item">
             <div class="who">
               <h3>${esc(w.name)}</h3>
               <p>@${esc(w.username)} · WhatsApp: ${esc(w.whatsapp || "—")}</p>
             </div>
-            <span class="pill ${w.bloqueado ? 'off' : 'ok'}">${w.bloqueado ? 'Bloqueado' : 'Activo'}</span>
-          </div>`).join("");
-        // Habilitar botón aunque haya trabajadores
+            <div style="display:flex;gap:6px;align-items:center">
+              <span class="pill ${bloqueado ? 'off' : 'ok'}">${bloqueado ? 'Bloqueado' : 'Activo'}</span>
+              <button class="action-btn action-btn-primary" onclick="showInspeccionar(${w._id})">I</button>
+              <button class="action-btn action-btn-secondary" onclick="showPermisos(${w._id})">P</button>
+              <button class="action-btn action-btn-danger" onclick="if(confirm('¿Eliminar trabajador ID ${w._id}?')){showToast('Eliminando...', 'error')}">E</button>
+            </div>
+          </div>`;
+        }).join("");
         document.getElementById("abrirModalBtn").disabled = false;
       } catch (e) {
-        document.getElementById("workersList").innerHTML = `<div class="empty">No se pudieron cargar los trabajadores.</div>`;
+        document.getElementById("workersList").innerHTML = '<p>Error al cargar.</p>';
         document.getElementById("abrirModalBtn").disabled = false;
       }
     }
 
-    // Abrir modal
+    function eliminarTrabajador(id) {
+      if (confirm("¿Eliminar trabajador ID " + id + "?")) {
+        showToast("Eliminando...", "error");
+      }
+    }
+
     function abrirModal() {
       document.getElementById("modalOverlay").classList.add("show");
       document.getElementById("wName").focus();
@@ -191,7 +213,6 @@
 
     document.getElementById("abrirModalBtn").addEventListener("click", abrirModal);
     document.getElementById("modalClose").addEventListener("click", cerrarModal);
-    // Cerrar al hacer clic fuera del modal
     document.getElementById("modalOverlay").addEventListener("click", (e) => {
       if (e.target.id === "modalOverlay") cerrarModal();
     });
@@ -207,22 +228,20 @@
           password: document.getElementById("wPass").value,
           whatsapp: document.getElementById("wWa").value.trim()
         });
-        toast("Trabajador creado correctamente.");
+        showToast("Trabajador creado.", "success");
         cerrarModal();
-        await cargarTrabajadores(); // Recargar lista para mantener los trabajadores
+        await cargarTrabajadores();
       } catch (err) {
-        toast(err.message, "error");
+        showToast(err.message, "error");
       } finally {
         btn.disabled = false;
       }
     });
 
     document.getElementById("logoutBtn").addEventListener("click", async () => {
-      const ok = await showConfirm("¿Cerrar sesión?");
-      if (ok) logout();
+      if (confirm("¿Cerrar sesión?")) logout();
     });
 
-    // Cargar al iniciar
     document.addEventListener("DOMContentLoaded", cargarTrabajadores);
   </script>
   <script src="utils/navigation.js" type="module"></script>
