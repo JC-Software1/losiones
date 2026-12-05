@@ -162,7 +162,7 @@
   <div class="toast" id="toast"></div>
 
   <script type="module">
-    import { getUserId, getToken } from "./utils/auth.js";
+    import { getUserInfo, getToken } from "./utils/auth.js";
 
     const API_BASE = "https://losiones-fjt0.onrender.com/api";
     let codigo = "";
@@ -182,7 +182,7 @@
     }
 
     async function cargar() {
-      const userId = getUserId();
+      const userId = getUserInfo()?.id;
       const token = getToken();
       const codeEl = document.getElementById("referralCode");
       const countEl = document.getElementById("referidosCount");
