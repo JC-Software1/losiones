@@ -79,14 +79,27 @@ router.post("/register", auth, async (req, res) => {
 router.post("/demo", async (req, res) => {
   try {
     const { maybeResetDemo } = require("../helpers/demo");
-    const { admin } = await maybeResetDemo();
+    const { admin, worker } = await maybeResetDemo();
+
+    // Asegurar que la cuenta demo siempre esté enlazada a su trabajador demo para aislar sus datos
+    if (!admin.linkedVendedor || admin.linkedVendedor.toString() !== worker._id.toString()) {
+      admin.linkedVendedor = worker._id;
+      await admin.save();
+    }
 
     const token = jwt.sign(
       { id: admin._id, tipo: admin.tipo },
       process.env.JWT_SECRET,
       { expiresIn: "1d" }
     );
-    res.status(200).json({ token });
+    res.status(200).json({
+      token,
+      worker: {
+        id: worker._id,
+        name: worker.name,
+        username: worker.username
+      }
+    });
   } catch (e) {
     console.error("Error en login demo:", e);
     res.status(500).json({ error: "No se pudo iniciar la cuenta de prueba" });

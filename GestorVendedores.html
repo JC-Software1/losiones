@@ -74,10 +74,11 @@
     .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
     .pill.ok { background: var(--green-50); color: var(--green-700); }
     .pill.off { background: #fbeaea; color: var(--danger); }
-    .action-btn { margin-left: 4px; font-size: 12px; padding: 6px 10px; }
-    .action-btn-primary { background: var(--green-500); color: #fff; border: none; border-radius: 6px; }
-    .action-btn-secondary { background: var(--beige-100); color: var(--ink); border: none; border-radius: 6px; }
-    .action-btn-danger { background: #fbeaea; color: var(--danger); border: none; border-radius: 6px; }
+    .action-btn { margin-left: 4px; min-width: 36px; height: 36px; font-size: 14px; font-weight: 700; padding: 8px 13px; cursor: pointer; border-radius: 10px; transition: all .18s; display: inline-flex; align-items: center; justify-content: center; }
+    .action-btn:hover { transform: translateY(-1px); filter: brightness(0.95); }
+    .action-btn-primary { background: var(--green-500); color: #fff; border: none; }
+    .action-btn-secondary { background: var(--beige-100); color: var(--ink); border: none; }
+    .action-btn-danger { background: #fbeaea; color: var(--danger); border: none; }
     .modal-overlay { position: fixed; inset: 0; background: rgba(22,19,16,0.6); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; z-index: 1000; opacity: 0; visibility: hidden; transition: all .3s ease; }
     .modal-overlay.show { opacity: 1; visibility: visible; }
     .modal { background: #fff; width: 100%; max-width: 520px; max-height: 86vh; border-radius: 20px; overflow: hidden; transform: translateY(20px) scale(.95); transition: all .3s cubic-bezier(.175,.885,.32,1.275); }

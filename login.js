@@ -283,7 +283,13 @@ if (btnDemo) {
             const userInfo = getUserInfo();
             if (userInfo) {
                 localStorage.setItem("userId", userInfo.id || "");
+                localStorage.setItem("userName", userInfo.username || "demo");
                 localStorage.setItem("userType", String(userInfo.tipo ?? ""));
+            }
+            if (response.worker && response.worker.id) {
+                sessionStorage.setItem("adminMode", "true");
+                sessionStorage.setItem("vendedorId", response.worker.id);
+                sessionStorage.setItem("vendedorName", response.worker.name || "Trabajador Demo");
             }
             sessionStorage.setItem("showReferralWelcome", "1");
             window.location.href = "categories.html";
