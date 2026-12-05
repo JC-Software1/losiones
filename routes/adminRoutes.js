@@ -30,7 +30,17 @@ router.post("/crear-trabajador", auth, async (req, res) => {
             return res.status(403).json({ error: "No autorizado" });
         }
 
-        const { name, username, password, whatsapp = "", jefeId, otraSede = false } = req.body;
+        const {
+            name,
+            username,
+            password,
+            whatsapp = "",
+            jefeId,
+            otraSede = false,
+            sedeId = null,
+            businessName = "",
+            businessNit = ""
+        } = req.body;
 
         if (!name || !name.trim()) return res.status(400).json({ error: "El nombre es obligatorio" });
         if (!username || !username.trim()) return res.status(400).json({ error: "El usuario es obligatorio" });
@@ -47,16 +57,42 @@ router.post("/crear-trabajador", auth, async (req, res) => {
         }
         if (!admin) return res.status(404).json({ error: "Administrador no encontrado" });
 
-        const crearOtraSede = Boolean(otraSede);
+        const crearOtraSede = Boolean(otraSede) && !sedeId;
         if (crearOtraSede && req.user.tipo !== 3 && !admin.puedeCrearSedes) {
             return res.status(403).json({ error: "No tienes permiso para crear otra sede. Solicita habilitación al super administrador." });
+        }
+        if (crearOtraSede && (!businessName || !businessName.trim())) {
+            return res.status(400).json({ error: "El nombre del negocio es obligatorio para crear otra sede" });
         }
 
         const existe = await User.findOne({ username: username.trim() });
         if (existe) return res.status(400).json({ error: "Ese nombre de usuario ya está en uso" });
 
         let cuentaDatosId = null;
-        if (!crearOtraSede) {
+        let workerOtraSede = false;
+        let workerBusinessName = admin.businessName || "";
+        let workerBusinessNit = admin.businessNit || "";
+
+        if (sedeId) {
+            const sedePrincipal = await User.findOne({
+                _id: sedeId,
+                jefe: admin._id,
+                tipo: 1,
+                otraSede: true
+            });
+            if (!sedePrincipal) {
+                return res.status(404).json({ error: "La sede seleccionada no existe o no pertenece a este administrador" });
+            }
+            workerOtraSede = true;
+            cuentaDatosId = sedePrincipal.cuentaDatos || sedePrincipal._id;
+            workerBusinessName = sedePrincipal.businessName || "";
+            workerBusinessNit = sedePrincipal.businessNit || "";
+        } else if (crearOtraSede) {
+            workerOtraSede = true;
+            workerBusinessName = businessName.trim();
+            workerBusinessNit = (businessNit || "").trim();
+        } else {
+            // Por defecto: enlazar al ID del primer trabajador normal creado para este admin
             const trabajadorPrincipal = await User.findOne({
                 jefe: admin._id,
                 tipo: 1,
@@ -75,10 +111,10 @@ router.post("/crear-trabajador", auth, async (req, res) => {
             whatsapp: whatsapp.trim(),
             tipo: 1,
             jefe: admin._id,
-            otraSede: crearOtraSede,
+            otraSede: workerOtraSede,
             cuentaDatos: cuentaDatosId,
-            businessName: admin.businessName || "",
-            businessNit: admin.businessNit || "",
+            businessName: workerBusinessName,
+            businessNit: workerBusinessNit,
             estadoCuenta: "activo",
             pagado: true,
             fechaPago: new Date(),
@@ -93,8 +129,8 @@ router.post("/crear-trabajador", auth, async (req, res) => {
         await registrarHistorial(
             trabajador._id,
             "nota",
-            `Trabajador creado por ${admin.businessName || admin.name}${crearOtraSede ? " (Otra sede)" : ""}`,
-            { otraSede: crearOtraSede },
+            `Trabajador creado por ${admin.businessName || admin.name}${crearOtraSede ? ` (Nueva sede: ${workerBusinessName})` : sedeId ? ` (Asignado a sede: ${workerBusinessName})` : ""}`,
+            { otraSede: workerOtraSede, cuentaDatos: trabajador.cuentaDatos },
             req.user.id
         );
 

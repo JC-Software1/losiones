@@ -147,6 +147,17 @@
                 <i class="fas fa-lock"></i> Otra sede (Bloqueado)
               </button>
               <p class="sede-hint" id="otraSedeHint">Solo el super administrador puede habilitar la creación de otras sedes.</p>
+              <div id="otraSedeFields" style="display:none; margin-top: 12px;">
+                <div class="field"><label>Nombre del negocio *</label><input id="sedeBusinessName" placeholder="Nombre de la nueva sede"></div>
+                <div class="field" style="margin-bottom:0;"><label>NIT (opcional)</label><input id="sedeBusinessNit" placeholder="Ej: 900123456-7"></div>
+              </div>
+              <div id="asignarSedeWrap" style="display:none; margin-top: 10px;">
+                <button type="button" class="btn btn-sede" id="btnAsignarSede">
+                  <i class="fas fa-link"></i> Asignar a esta sede
+                </button>
+                <select id="selectSedeExistente" style="display:none; width:100%; margin-top:8px; padding:10px 12px; border:1.5px solid var(--beige-200); border-radius:10px; font-size:13.5px; background:#fff; color:var(--ink);"></select>
+                <p class="sede-hint" id="asignarSedeHint"></p>
+              </div>
             </div>
             <button class="btn btn-primary" type="submit" style="width: auto; margin-top: 10px;"><i class="fas fa-check"></i> Crear</button>
           </form>
@@ -307,10 +318,34 @@
     let trabajadorPermisosId = null;
     let puedeCrearSedes = false;
     let otraSedeSelected = false;
+    let asignarSedeSelected = false;
+
+    function obtenerSedesCreadas() {
+      const sedes = [];
+      const vistos = new Set();
+      for (const w of trabajadoresCargados) {
+        if (!w.otraSede) continue;
+        const headId = String(w.cuentaDatos || w._id);
+        if (!vistos.has(headId)) {
+          vistos.add(headId);
+          sedes.push({
+            id: headId,
+            businessName: w.businessName || w.name || "Nueva sede"
+          });
+        }
+      }
+      return sedes;
+    }
 
     function actualizarBotonOtraSede() {
       const btn = document.getElementById("btnOtraSede");
       const hint = document.getElementById("otraSedeHint");
+      const fields = document.getElementById("otraSedeFields");
+      const bizInput = document.getElementById("sedeBusinessName");
+      const asignarWrap = document.getElementById("asignarSedeWrap");
+      const btnAsignar = document.getElementById("btnAsignarSede");
+      const selectSede = document.getElementById("selectSedeExistente");
+      const asignarHint = document.getElementById("asignarSedeHint");
       if (!btn || !hint) return;
 
       if (!puedeCrearSedes) {
@@ -319,18 +354,53 @@
         btn.classList.remove("active");
         btn.innerHTML = '<i class="fas fa-lock"></i> Otra sede (Bloqueado)';
         hint.textContent = "Solo el super administrador puede habilitar la creación de otras sedes.";
-        return;
+        if (fields) fields.style.display = "none";
+        if (bizInput) bizInput.required = false;
+      } else {
+        btn.disabled = false;
+        if (otraSedeSelected) {
+          btn.classList.add("active");
+          btn.innerHTML = '<i class="fas fa-store"></i> Otra sede: Activada';
+          hint.textContent = "Se creará una nueva sede independiente con el nombre de negocio indicado.";
+          if (fields) fields.style.display = "block";
+          if (bizInput) bizInput.required = true;
+        } else {
+          btn.classList.remove("active");
+          btn.innerHTML = '<i class="fas fa-store"></i> Otra sede (Opcional)';
+          hint.textContent = asignarSedeSelected
+            ? "Se asignará a la sede seleccionada."
+            : "Por defecto se enlazará al primer trabajador creado.";
+          if (fields) fields.style.display = "none";
+          if (bizInput) bizInput.required = false;
+        }
       }
 
-      btn.disabled = false;
-      if (otraSedeSelected) {
-        btn.classList.add("active");
-        btn.innerHTML = '<i class="fas fa-store"></i> Otra sede: Activada';
-        hint.textContent = "Este trabajador tendrá sus propios datos independientes.";
-      } else {
-        btn.classList.remove("active");
-        btn.innerHTML = '<i class="fas fa-store"></i> Otra sede (Opcional)';
-        hint.textContent = "Por defecto compartirá los mismos datos que tus demás trabajadores.";
+      const sedes = obtenerSedesCreadas();
+      if (asignarWrap && btnAsignar && selectSede && asignarHint) {
+        if (sedes.length === 0) {
+          asignarSedeSelected = false;
+          asignarWrap.style.display = "none";
+        } else {
+          asignarWrap.style.display = "block";
+          const prevVal = selectSede.value;
+          selectSede.innerHTML = sedes.map(s => `<option value="${esc(s.id)}">${esc(s.businessName)}</option>`).join("");
+          if (prevVal && sedes.some(s => s.id === prevVal)) {
+            selectSede.value = prevVal;
+          }
+
+          if (asignarSedeSelected) {
+            btnAsignar.classList.add("active");
+            const sel = sedes.find(s => s.id === selectSede.value) || sedes[0];
+            btnAsignar.innerHTML = `<i class="fas fa-link"></i> Asignado a: ${esc(sel.businessName)}`;
+            selectSede.style.display = sedes.length > 1 ? "block" : "none";
+            asignarHint.textContent = "Este trabajador compartirá los datos del primer usuario de esa sede.";
+          } else {
+            btnAsignar.classList.remove("active");
+            btnAsignar.innerHTML = '<i class="fas fa-link"></i> Asignar a esta sede';
+            selectSede.style.display = "none";
+            asignarHint.textContent = "";
+          }
+        }
       }
     }
 
@@ -468,7 +538,7 @@
               <p>@${esc(w.username)} · WhatsApp: ${esc(w.whatsapp || "—")}</p>
             </div>
             <div style="display:flex;gap:6px;align-items:center">
-              ${w.otraSede ? '<span class="pill" style="background:var(--beige-100);color:var(--ink);">Otra sede</span>' : ''}
+              ${w.otraSede ? `<span class="pill" style="background:var(--beige-100);color:var(--ink);">${esc(w.businessName || "Otra sede")}</span>` : ''}
               <span class="pill ${bloqueado ? 'off' : 'ok'}">${bloqueado ? 'Bloqueado' : 'Activo'}</span>
               <button class="action-btn action-btn-primary" title="Inspeccionar" data-id="${w._id}" onclick="showInspeccionar(this.dataset.id)">I</button>
               <button class="action-btn action-btn-secondary" title="Permisos" data-id="${w._id}" onclick="showPermisos(this.dataset.id)">P</button>
@@ -500,6 +570,7 @@
 
     function abrirModal() {
       otraSedeSelected = false;
+      asignarSedeSelected = false;
       actualizarBotonOtraSede();
       document.getElementById("modalOverlay").classList.add("show");
       document.getElementById("wName").focus();
@@ -508,14 +579,24 @@
       document.getElementById("modalOverlay").classList.remove("show");
       document.getElementById("createWorkerForm").reset();
       otraSedeSelected = false;
+      asignarSedeSelected = false;
       actualizarBotonOtraSede();
     }
 
     document.getElementById("btnOtraSede").addEventListener("click", () => {
       if (!puedeCrearSedes) return;
       otraSedeSelected = !otraSedeSelected;
+      if (otraSedeSelected) asignarSedeSelected = false;
       actualizarBotonOtraSede();
     });
+
+    document.getElementById("btnAsignarSede").addEventListener("click", () => {
+      asignarSedeSelected = !asignarSedeSelected;
+      if (asignarSedeSelected) otraSedeSelected = false;
+      actualizarBotonOtraSede();
+    });
+
+    document.getElementById("selectSedeExistente").addEventListener("change", actualizarBotonOtraSede);
 
     document.getElementById("abrirModalBtn").addEventListener("click", abrirModal);
     document.getElementById("modalClose").addEventListener("click", cerrarModal);
@@ -528,12 +609,16 @@
       const btn = e.target.querySelector("button[type=submit]");
       btn.disabled = true;
       try {
+        const selectSede = document.getElementById("selectSedeExistente");
         await apiFetch("/admin/crear-trabajador", "POST", {
           name: document.getElementById("wName").value.trim(),
           username: document.getElementById("wUser").value.trim(),
           password: document.getElementById("wPass").value,
           whatsapp: document.getElementById("wWa").value.trim(),
-          otraSede: otraSedeSelected
+          otraSede: otraSedeSelected,
+          sedeId: asignarSedeSelected && selectSede ? selectSede.value : null,
+          businessName: otraSedeSelected ? document.getElementById("sedeBusinessName").value.trim() : "",
+          businessNit: otraSedeSelected ? document.getElementById("sedeBusinessNit").value.trim() : ""
         });
         showToast("Trabajador creado.", "success");
         cerrarModal();
