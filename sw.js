@@ -6,7 +6,7 @@
      con localStorage vía utils/offline.js)
    - CDNs (fonts/libs): caché primero + actualizar
    ========================================================= */
-const VERSION = "jc-c-v5";
+const VERSION = "jc-c-v6";
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGE_CACHE = `${VERSION}-pages`;
 

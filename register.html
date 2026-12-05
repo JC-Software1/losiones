@@ -356,7 +356,7 @@
       const username = document.getElementById('username').value.trim();
       const password = document.getElementById('password').value;
       const confirmPassword = document.getElementById('confirmPassword').value;
-      const codigoReferido = refInput.disabled ? '' : refInput.value.trim().toUpperCase();
+      const codigoReferido = bloqueoActivo() ? '' : refInput.value.trim().toUpperCase();
 
       if (!businessName || !whatsapp || !username || !password || !confirmPassword) {
         showAlert('Completa todos los campos obligatorios (*)', 'error'); return;
@@ -391,11 +391,14 @@
 
     function mostrarPago(data) {
       const priceBox = document.getElementById('priceBox');
-      let html = `<div class="line"><span>Mensualidad JC-C</span><span>$${Number(data.precioBase).toLocaleString('es-CO')}</span></div>`;
+      const precioBase = Number(data.precioBase) || 0;
+      const precioFinal = Number(data.precioFinal) || 0;
+      const ahorro = Math.max(0, precioBase - precioFinal);
+      let html = `<div class="line"><span>Mensualidad JC-C</span><span>$${precioBase.toLocaleString('es-CO')}</span></div>`;
       if (data.referidoAplicado) {
-        html += `<div class="line"><span>Descuento referido (${data.descuentoPercent}%)</span><span>-${data.descuentoPercent}%</span></div>`;
+        html += `<div class="line"><span>Descuento referido (${data.descuentoPercent}%)</span><span>-$${ahorro.toLocaleString('es-CO')}</span></div>`;
       }
-      html += `<div class="line total"><span>Total a pagar</span><span>$${Number(data.precioFinal).toLocaleString('es-CO')}</span></div>`;
+      html += `<div class="line total"><span>Total a pagar</span><span>$${precioFinal.toLocaleString('es-CO')}</span></div>`;
       priceBox.innerHTML = html;
 
       document.getElementById('breBVal').textContent = data.breB || 'CQT281';
