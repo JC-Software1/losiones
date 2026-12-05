@@ -6,150 +6,226 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <title>Registro — JC-C</title>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
   <style>
     :root {
-      --dark-1: #0f0f11;
-      --orange-1: #d96a39;
-      --orange-2: #ff7f3d;
-      --text-light: #f2efe9;
-      --muted: rgba(255, 255, 255, 0.55);
-      --green: #3f9e70;
+      --beige-50: #faf8f3; --beige-100: #f2ece0; --beige-200: #e7ddc9; --beige-300: #d8c8a8;
+      --ink: #26221c; --black: #161310; --muted: #7c7466;
+      --green-50: #eef6f1; --green-100: #dcece3; --green-500: #3f9e70; --green-600: #2f7d5b; --green-700: #245f46;
+      --gold: #c9a227;
+      --shadow: 0 18px 50px rgba(38, 34, 28, 0.12);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { height: 100%; }
+    html, body { min-height: 100%; }
     body {
-      font-family: 'Poppins', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      background: linear-gradient(180deg, #0b0b0c 0%, #0b0b0c 100%);
-      display: flex; align-items: center; justify-content: center;
-      padding: 20px; color: var(--text-light);
+      font-family: 'Inter', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(1100px 560px at 100% -10%, #ffffff 0%, rgba(255, 255, 255, 0) 55%),
+        linear-gradient(180deg, var(--beige-50) 0%, var(--beige-100) 100%);
+      background-attachment: fixed;
+      color: var(--ink);
       -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      padding: calc(12px + env(safe-area-inset-top)) 12px calc(28px + env(safe-area-inset-bottom));
     }
     .card {
-      width: 100%; max-width: 520px; border-radius: 18px; position: relative;
-      box-shadow: 0 20px 60px rgba(0,0,0,0.6), inset 0 0 0 2px rgba(217,106,57,0.06);
-      border: 3px solid rgba(217,106,57,0.06);
-      background: linear-gradient(180deg, rgba(21,21,22,0.98) 0%, rgba(22,22,24,0.98) 100%);
-      padding: 36px; animation: slideUp 0.5s ease-out;
+      width: 100%; max-width: 500px; margin: 0 auto;
+      background: #fff; border: 1px solid var(--beige-200); border-radius: 22px;
+      box-shadow: var(--shadow); overflow: hidden; animation: rise .4s ease;
     }
-    @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
-    .header { text-align: center; margin-bottom: 26px; }
-    .header h1 { font-size: 26px; color: var(--orange-2); margin-bottom: 8px; }
-    .header p { color: var(--muted); font-size: 14px; }
-    .form-group { margin-bottom: 16px; }
-    .form-group label { display: block; color: var(--text-light); font-weight: 500; margin-bottom: 6px; font-size: 13px; }
+    @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+    .hero {
+      background: linear-gradient(160deg, var(--green-50), #fdf6e7);
+      padding: 16px 18px 14px; text-align: center; border-bottom: 1px solid var(--beige-200);
+    }
+    .brand { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .brand-mark {
+      width: 36px; height: 36px; border-radius: 11px;
+      background: linear-gradient(160deg, var(--green-500), var(--green-700));
+      color: #fff; font-weight: 800; font-size: 14px; letter-spacing: .02em;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 8px 18px rgba(47, 125, 91, 0.25);
+    }
+    .brand-name { font-weight: 800; font-size: 15px; color: var(--green-700); letter-spacing: .04em; }
+    .hero h1 { font-size: 20px; font-weight: 800; line-height: 1.15; margin-bottom: 3px; color: var(--black); }
+    .hero p { font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+
+    .form-body { padding: 14px 18px 18px; }
+
+    .form-group { margin-bottom: 10px; }
+    .form-group label { display: block; color: var(--ink); font-weight: 700; margin-bottom: 4px; font-size: 11.5px; }
     .form-group input {
-      width: 100%; padding: 13px 15px; border: 2px solid rgba(255,255,255,0.1); border-radius: 10px;
-      font-size: 14px; background: rgba(255,255,255,0.03); color: var(--text-light); transition: all .3s;
+      width: 100%; padding: 9px 11px; border: 1px solid var(--beige-300); border-radius: 11px;
+      font-size: 16px; font-family: inherit; background: var(--beige-50); color: var(--ink);
+      transition: all .2s ease;
     }
-    .form-group input:focus { outline: none; border-color: var(--orange-1); background: rgba(255,255,255,0.05); box-shadow: 0 0 0 4px rgba(217,106,57,0.1); }
-    .form-group input::placeholder { color: var(--muted); }
-    .form-group input:disabled { opacity: 0.6; }
-    .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
-    .hint.error { color: #f87171; }
-    .hint.ok { color: #34d399; }
-    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-group input:focus {
+      outline: none; border-color: var(--green-500); background: #fff;
+      box-shadow: 0 0 0 3px rgba(63, 158, 112, 0.12);
+    }
+    .form-group input::placeholder { color: #a39a88; }
+    .form-group input:disabled { opacity: 0.75; }
+    .hint { font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.35; }
+    .hint.error { color: #b3492f; }
+    .hint.ok { color: var(--green-600); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
     .btn-register {
-      width: 100%; padding: 16px; background: linear-gradient(135deg, var(--orange-1), var(--orange-2));
-      color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: 600;
-      cursor: pointer; transition: all .3s; margin-top: 8px;
+      width: 100%; padding: 12px; margin-top: 6px;
+      background: linear-gradient(135deg, var(--green-500), var(--green-700));
+      color: #fff; border: none; border-radius: 12px; font-size: 14px; font-weight: 700;
+      font-family: inherit; cursor: pointer; transition: all .2s ease;
     }
-    .btn-register:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(217,106,57,0.4); }
-    .btn-register:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
-    .alert { padding: 13px 15px; border-radius: 10px; margin-bottom: 16px; font-size: 14px; display: none; }
+    .btn-register:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(47, 125, 91, 0.3); }
+    .btn-register:disabled { opacity: 0.65; cursor: not-allowed; transform: none; }
+
+    .alert { padding: 9px 11px; border-radius: 10px; margin-bottom: 10px; font-size: 12.5px; display: none; }
     .alert.show { display: block; }
-    .alert-error { background: rgba(239,68,68,0.1); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
-    .alert-success { background: rgba(16,185,129,0.1); color: #34d399; border: 1px solid rgba(16,185,129,0.3); }
-    .login-link { text-align: center; margin-top: 18px; color: var(--muted); font-size: 14px; }
-    .login-link a { color: var(--orange-2); font-weight: 600; text-decoration: none; }
-    .floating-support { position: fixed; right: 18px; bottom: 18px; z-index: 900; background: #25d366; color: #fff;
-      width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-      font-size: 26px; box-shadow: 0 10px 25px rgba(37,211,102,0.4); text-decoration: none; }
+    .alert-error { background: #fbeaea; color: #b3492f; border: 1px solid #f1d3cd; }
+    .alert-success { background: var(--green-50); color: var(--green-700); border: 1px solid var(--green-100); }
+
+    .login-link { text-align: center; margin-top: 12px; color: var(--muted); font-size: 12.5px; }
+    .login-link a { color: var(--green-700); font-weight: 700; text-decoration: none; }
+
+    .floating-support {
+      position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 900;
+      background: #25d366; color: #fff; width: 50px; height: 50px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center; font-size: 23px;
+      box-shadow: 0 10px 25px rgba(37, 211, 102, 0.4); text-decoration: none;
+    }
     .floating-support:hover { transform: scale(1.06); }
 
-    /* Modal pago */
-    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);
-      display: none; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
+    /* Modal de pago / aprobación */
+    .overlay {
+      position: fixed; inset: 0; z-index: 1000; display: none;
+      padding: 10px; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      background: rgba(22, 19, 16, 0.55); backdrop-filter: blur(8px);
+    }
     .overlay.show { display: flex; }
-    .sheet { width: 100%; max-width: 460px; background: linear-gradient(160deg,#26221c,#161310);
-      border: 1px solid rgba(231,221,201,0.18); border-radius: 22px; padding: 30px; text-align: center;
-      animation: slideUp .35s ease; }
-    .sheet .ic { width: 66px; height: 66px; border-radius: 50%; background: linear-gradient(160deg,#3f9e70,#245f46);
-      display: flex; align-items: center; justify-content: center; font-size: 30px; margin: 0 auto 16px; }
-    .sheet h2 { color: #fff; font-size: 22px; margin-bottom: 8px; }
-    .sheet p { color: rgba(255,255,255,0.85); font-size: 14px; line-height: 1.55; margin-bottom: 16px; }
-    .price { background: rgba(255,255,255,0.06); border: 1px solid rgba(231,221,201,0.15);
-      border-radius: 14px; padding: 14px; margin-bottom: 14px; text-align: left; }
-    .price .line { display: flex; justify-content: space-between; font-size: 14px; color: rgba(255,255,255,0.8); margin: 5px 0; }
-    .price .total { border-top: 1px solid rgba(255,255,255,0.12); margin-top: 8px; padding-top: 8px; font-size: 17px; font-weight: 700; color: #fff; }
-    .paybox { background: rgba(255,255,255,0.05); border-radius: 12px; padding: 12px; margin-bottom: 10px; text-align: left; }
-    .paybox .k { font-size: 12px; color: var(--muted); }
-    .paybox .v { font-size: 16px; font-weight: 700; color: #fff; display: flex; justify-content: space-between; align-items: center; }
-    .copy { background: rgba(255,255,255,0.1); border: none; color: #fff; border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 12px; }
-    .sheet .btn-wa { display: block; width: 100%; background: #25d366; color: #fff; text-decoration: none;
-      padding: 14px; border-radius: 12px; font-weight: 700; margin-top: 8px; }
-    .sheet .note { font-size: 12px; color: var(--muted); margin-top: 14px; }
+    .sheet {
+      width: 100%; max-width: 410px; margin: auto;
+      max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); overflow-y: auto;
+      background: #fff; border: 1px solid var(--beige-200); border-radius: 20px;
+      padding: 16px 18px 14px; text-align: center;
+      box-shadow: 0 24px 60px rgba(22, 19, 16, 0.28); animation: popIn .28s ease;
+    }
+    @keyframes popIn { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+    .sheet .ic {
+      width: 44px; height: 44px; border-radius: 50%; margin: 0 auto 8px;
+      display: flex; align-items: center; justify-content: center; font-size: 19px; color: #fff;
+      background: linear-gradient(160deg, var(--green-500), var(--green-700));
+      box-shadow: 0 8px 18px rgba(47, 125, 91, 0.25);
+    }
+    .sheet h2 { font-size: 18px; font-weight: 800; color: var(--black); margin-bottom: 3px; }
+    .sheet > p { font-size: 12.5px; line-height: 1.4; color: var(--muted); margin-bottom: 10px; }
+
+    .price {
+      background: var(--beige-50); border: 1px solid var(--beige-200); border-radius: 12px;
+      padding: 9px 11px; margin-bottom: 9px; text-align: left;
+    }
+    .price .line { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--muted); margin: 3px 0; }
+    .price .total {
+      border-top: 1px solid var(--beige-200); margin-top: 5px; padding-top: 5px;
+      font-size: 15px; font-weight: 800; color: var(--ink);
+    }
+
+    .paygrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 9px; }
+    .paybox {
+      background: var(--beige-50); border: 1px solid var(--beige-200); border-radius: 12px;
+      padding: 7px 9px; text-align: left; min-width: 0;
+    }
+    .paybox .k { font-size: 10.5px; color: var(--muted); font-weight: 700; }
+    .paybox .v { display: flex; align-items: center; justify-content: space-between; gap: 5px; min-width: 0; }
+    .paybox .v span { font-size: 13px; font-weight: 800; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .copy {
+      flex-shrink: 0; border: 1px solid var(--beige-200); background: #fff; color: var(--ink);
+      border-radius: 8px; padding: 4px 6px; cursor: pointer; font-size: 10.5px; font-weight: 700;
+      font-family: inherit;
+    }
+    .copy:hover { background: var(--green-50); color: var(--green-700); border-color: var(--green-100); }
+
+    .sheet .btn-wa {
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+      width: 100%; background: #25d366; color: #fff; text-decoration: none;
+      padding: 11px; border-radius: 11px; font-weight: 700; font-size: 13px;
+    }
+    .sheet .note { font-size: 10.5px; color: var(--muted); line-height: 1.4; margin-top: 9px; }
+
+    @media (max-width: 420px) {
+      body { padding-left: 8px; padding-right: 8px; }
+      .card { border-radius: 18px; }
+      .hero { padding: 14px 14px 12px; }
+      .form-body { padding: 12px 14px 16px; }
+      .sheet { padding: 14px 14px 12px; }
+    }
   </style>
 
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#26221c">
+  <meta name="theme-color" content="#faf8f3">
   <link rel="icon" type="image/png" href="icons/icon-192.png">
 </head>
 
 <body>
   <div class="card">
-    <div class="header">
-      <h1>Crear Cuenta</h1>
-      <p>Crea tu cuenta de negocio y activa JC-C</p>
-    </div>
-
-    <div id="alertContainer"></div>
-
-    <form id="registerForm">
-      <div class="form-group">
-        <label for="businessName">Nombre del negocio *</label>
-        <input type="text" id="businessName" required placeholder="Ej: Tienda La Esperanza" autocomplete="organization">
+    <header class="hero">
+      <div class="brand">
+        <span class="brand-mark"><img src="icons/icon-192.png" alt="JC-C" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block"></span>
+        <span class="brand-name">JC-C</span>
       </div>
+      <h1>Crear cuenta</h1>
+      <p>Activa JC-C para tu negocio en pocos pasos.</p>
+    </header>
 
-      <div class="row">
+    <div class="form-body">
+      <div id="alertContainer"></div>
+
+      <form id="registerForm">
         <div class="form-group">
-          <label for="businessNit">NIT (opcional)</label>
-          <input type="text" id="businessNit" placeholder="Ej: 123456789-0">
+          <label for="businessName">Nombre del negocio *</label>
+          <input type="text" id="businessName" required placeholder="Ej: Tienda La Esperanza" autocomplete="organization">
         </div>
+
+        <div class="row">
+          <div class="form-group">
+            <label for="businessNit">NIT (opcional)</label>
+            <input type="text" id="businessNit" placeholder="123456789-0">
+          </div>
+          <div class="form-group">
+            <label for="whatsapp">WhatsApp *</label>
+            <input type="tel" id="whatsapp" required placeholder="3001234567" autocomplete="tel">
+          </div>
+        </div>
+
         <div class="form-group">
-          <label for="whatsapp">WhatsApp *</label>
-          <input type="tel" id="whatsapp" required placeholder="Ej: 3001234567" autocomplete="tel">
+          <label for="username">Usuario *</label>
+          <input type="text" id="username" required placeholder="Usuario para iniciar sesión" autocomplete="username">
         </div>
-      </div>
 
-      <div class="form-group">
-        <label for="username">Usuario *</label>
-        <input type="text" id="username" required placeholder="Tu usuario para iniciar sesión" autocomplete="username">
-      </div>
+        <div class="row">
+          <div class="form-group">
+            <label for="password">Contraseña *</label>
+            <input type="password" id="password" required minlength="6" placeholder="Mín. 6 caracteres" autocomplete="new-password">
+          </div>
+          <div class="form-group">
+            <label for="confirmPassword">Confirmar *</label>
+            <input type="password" id="confirmPassword" required placeholder="Repite contraseña" autocomplete="new-password">
+          </div>
+        </div>
 
-      <div class="row">
         <div class="form-group">
-          <label for="password">Contraseña *</label>
-          <input type="password" id="password" required minlength="6" placeholder="Mínimo 6 caracteres" autocomplete="new-password">
+          <label for="codigoReferido">Código de referido (opcional)</label>
+          <input type="text" id="codigoReferido" placeholder="Ej: ABC123" maxlength="6" style="text-transform:uppercase">
+          <div class="hint" id="refHint">Usa el código de un referido y gana 25% en tu primer mes.</div>
         </div>
-        <div class="form-group">
-          <label for="confirmPassword">Confirmar *</label>
-          <input type="password" id="confirmPassword" required placeholder="Repite tu contraseña" autocomplete="new-password">
-        </div>
+
+        <button type="submit" class="btn-register" id="submitBtn">Crear Cuenta</button>
+      </form>
+
+      <div class="login-link">
+        ¿Ya tienes cuenta? <a href="index.html">Inicia sesión aquí</a>
       </div>
-
-      <div class="form-group">
-        <label for="codigoReferido">Código de referido (opcional)</label>
-        <input type="text" id="codigoReferido" placeholder="Ej: ABC123" maxlength="6" style="text-transform:uppercase">
-        <div class="hint" id="refHint">Pon aquí el código de un referido y gana un descuento del 25% en tu primer mes.</div>
-      </div>
-
-      <button type="submit" class="btn-register" id="submitBtn">Crear Cuenta</button>
-    </form>
-
-    <div class="login-link">
-      ¿Ya tienes cuenta? <a href="index.html">Inicia sesión aquí</a>
     </div>
   </div>
 
@@ -157,25 +233,27 @@
     <i class="fab fa-whatsapp"></i>
   </a>
 
-  <!-- Modal de pago -->
+  <!-- Modal de pago / aprobación -->
   <div class="overlay" id="payOverlay">
-    <div class="sheet">
-      <div class="ic">⏳</div>
-      <h2>¡Solicitud enviada!</h2>
-      <p>Tu solicitud para crear la cuenta está en espera. Para activarla debes cancelar la mensualidad de JC-C.</p>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="payTitle">
+      <div class="ic"><i class="fas fa-hourglass-half"></i></div>
+      <h2 id="payTitle">Solicitud enviada</h2>
+      <p>Tu cuenta está en espera de aprobación. Paga la mensualidad para activarla.</p>
       <div class="price" id="priceBox"></div>
-      <div class="paybox">
-        <div class="k">Bre-B (llave)</div>
-        <div class="v"><span id="breBVal">CQT281</span><button class="copy" data-copy="breB">Copiar</button></div>
-      </div>
-      <div class="paybox">
-        <div class="k">Nequi</div>
-        <div class="v"><span id="nequiVal">3016726199</span><button class="copy" data-copy="nequi">Copiar</button></div>
+      <div class="paygrid">
+        <div class="paybox">
+          <div class="k">Bre-B (llave)</div>
+          <div class="v"><span id="breBVal">CQT281</span><button class="copy" data-copy="breB">Copiar</button></div>
+        </div>
+        <div class="paybox">
+          <div class="k">Nequi</div>
+          <div class="v"><span id="nequiVal">3016726199</span><button class="copy" data-copy="nequi">Copiar</button></div>
+        </div>
       </div>
       <a class="btn-wa" id="waPay" href="#" target="_blank">
-        <i class="fab fa-whatsapp"></i> Enviar comprobante / Tengo dudas
+        <i class="fab fa-whatsapp"></i> Enviar comprobante / Dudas
       </a>
-      <div class="note">Cuando recibamos y confirmemos tu pago, el super administrador aprobará tu cuenta y podrás iniciar sesión.</div>
+      <div class="note">Cuando confirmemos tu pago, el super administrador aprobará tu cuenta y podrás iniciar sesión.</div>
     </div>
   </div>
 
@@ -224,7 +302,7 @@
       const codigo = refInput.value.trim().toUpperCase();
       if (!codigo) {
         ultimoCodigoFallido = null;
-        refHint.textContent = 'Pon aquí el código de un referido y gana un descuento del 25% en tu primer mes.';
+        refHint.textContent = 'Usa el código de un referido y gana 25% en tu primer mes.';
         refHint.className = 'hint';
         return true;
       }
@@ -353,7 +431,7 @@
       } else {
         const rest = intentosRestantes();
         if (rest < 3 && rest > 0) {
-          refHint.textContent = `Pon aquí el código de un referido y gana un descuento del 25% en tu primer mes. (intentos restantes: ${rest})`;
+          refHint.textContent = `Usa el código de un referido y gana 25% en tu primer mes. (intentos restantes: ${rest})`;
         }
       }
     })();
