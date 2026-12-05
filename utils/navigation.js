@@ -21,11 +21,54 @@
         return localStorage.getItem('isDemo') === '1';
     }
 
+    function getCurrentUserId() {
+        let userId = localStorage.getItem('userId');
+        if (userId) return userId;
+        const token = localStorage.getItem('authToken') || localStorage.getItem('jwtToken') || localStorage.getItem('token');
+        if (!token) return '';
+        try {
+            const payload = JSON.parse(atob(token.split('.')[1]));
+            if (payload && payload.id) {
+                localStorage.setItem('userId', payload.id);
+                return payload.id;
+            }
+        } catch (_) {}
+        return '';
+    }
+
+    function referralSeenKey(kind) {
+        const userId = getCurrentUserId();
+        return `jcReferral${kind}${userId ? ':' + userId : ''}`;
+    }
+
+    function hasSeenReferralOnboarding() {
+        return localStorage.getItem(referralSeenKey('IntroSeen')) === '1';
+    }
+
+    function markReferralOnboardingSeen() {
+        localStorage.setItem(referralSeenKey('IntroSeen'), '1');
+    }
+
+    function hasSeenReferralHint() {
+        return localStorage.getItem(referralSeenKey('HintSeen')) === '1';
+    }
+
+    function markReferralHintSeen() {
+        localStorage.setItem(referralSeenKey('HintSeen'), '1');
+    }
+
+    function shouldShowReferralFab() {
+        if (isDemoAccount()) return false;
+        if (localStorage.getItem('userType') === '3') return false;
+        return !!getCurrentUserId();
+    }
+
     function init() {
         injectStyles();
         document.addEventListener('click', handleGlobalClick);
         document.addEventListener('touchstart', handleGlobalTouch, { passive: true });
         injectSupportButton();
+        injectReferralFab();
         if (isDemoAccount()) {
             injectDemoRegisterButton();
         }
@@ -103,6 +146,61 @@
         document.body.appendChild(a);
     }
 
+    function injectReferralFab() {
+        if (!shouldShowReferralFab()) return;
+        if (document.getElementById('referralFab')) return;
+
+        const pendingIntro = sessionStorage.getItem('showReferralWelcome') === '1' && !hasSeenReferralOnboarding();
+        const a = document.createElement('a');
+        a.id = 'referralFab';
+        a.href = 'referidos.html';
+        a.setAttribute('aria-label', 'Invitar a alguien a JC-C');
+        a.innerHTML = `
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
+                stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v3.2M10.4 4.6h3.2"></path>
+                <circle cx="8.5" cy="12" r="3.1"></circle>
+                <path d="M3.2 21a5.3 5.3 0 0 1 10.6 0"></path>
+                <circle cx="17.2" cy="12.8" r="2.4"></circle>
+                <path d="M15.4 21a4.8 4.8 0 0 1 5.4-4.7"></path>
+            </svg>`;
+        a.style.cssText = `
+            position: fixed;
+            left: 16px;
+            bottom: calc(16px + env(safe-area-inset-bottom));
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(160deg, #3f9e70, #245f46);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 24px rgba(47, 125, 91, 0.38);
+            z-index: 99997;
+            text-decoration: none;
+            opacity: ${pendingIntro ? '0' : '1'};
+            pointer-events: ${pendingIntro ? 'none' : 'auto'};
+            transition: transform .2s ease, filter .2s ease, opacity .2s ease;
+        `;
+        a.addEventListener('mouseenter', () => {
+            a.style.transform = 'translateY(-2px) scale(1.04)';
+            a.style.filter = 'brightness(1.06)';
+        });
+        a.addEventListener('mouseleave', () => {
+            a.style.transform = 'translateY(0) scale(1)';
+            a.style.filter = 'none';
+        });
+        document.body.appendChild(a);
+    }
+
+    function revealReferralFab() {
+        const fab = document.getElementById('referralFab');
+        if (!fab) return;
+        fab.style.opacity = '1';
+        fab.style.pointerEvents = 'auto';
+    }
+
     function showLoginModals() {
         if (isDemoAccount()) {
             sessionStorage.removeItem('showReferralWelcome');
@@ -121,6 +219,7 @@
         const activada = congrats.includes('activada');
 
         if (activada) {
+            revealReferralFab();
             showCongratsModal({
                 icon: '✅',
                 title: '¡Tu cuenta está activa!',
@@ -140,6 +239,7 @@
         }
 
         if (referido) {
+            revealReferralFab();
             showReferidoCongrats(referido);
             sessionStorage.removeItem('showReferralWelcome');
             return;
@@ -256,7 +356,6 @@
             { href: 'abonos.html', icon: 'fas fa-receipt', text: 'Abonos' },
             { href: 'vendidos.html', icon: 'fas fa-tags', text: 'Vendidos' },
             { href: 'historial.html', icon: 'fas fa-history', text: 'Historial' },
-             { href: 'referidos.html', icon: 'fas fa-user-friends', text: 'Referidos' },
              { href: 'inventario.html', icon: 'fas fa-warehouse', text: 'Inventario' },
 
             { href: 'productos.html', icon: 'fas fa-box', text: 'Productos' },
@@ -339,7 +438,6 @@
             { href: 'abonos.html', icon: 'fas fa-receipt', text: 'Abonos' },
             { href: 'vendidos.html', icon: 'fas fa-tags', text: 'Vendidos' },
             { href: 'historial.html', icon: 'fas fa-history', text: 'Historial' },
-            { href: 'referidos.html', icon: 'fas fa-user-friends', text: 'Referidos' },
             { href: 'inventario.html', icon: 'fas fa-warehouse', text: 'Inventario' },
             { href: 'productos.html', icon: 'fas fa-box', text: 'Productos' },
             { href: 'liquidados.html', icon: 'fas fa-check-double', text: 'Liquidados' },
@@ -417,162 +515,134 @@
     }
 
     function performLogout() {
+        const referralFlags = {};
+        Object.keys(localStorage).forEach(key => {
+            if (key.startsWith('jcReferral')) referralFlags[key] = localStorage.getItem(key);
+        });
         localStorage.clear();
+        Object.entries(referralFlags).forEach(([key, value]) => localStorage.setItem(key, value));
         sessionStorage.clear();
         window.location.href = 'index.html';
     }
 
     function showReferralWelcome() {
+        if (!shouldShowReferralFab()) {
+            sessionStorage.removeItem('showReferralWelcome');
+            return;
+        }
         if (sessionStorage.getItem('showReferralWelcome') !== '1') return;
+        if (hasSeenReferralOnboarding()) { sessionStorage.removeItem('showReferralWelcome'); return; }
         if (document.getElementById('referralWelcomeModal')) return;
 
         sessionStorage.removeItem('showReferralWelcome');
+        injectReferralFab();
+        const existingFab = document.getElementById('referralFab');
+        if (existingFab) {
+            existingFab.style.opacity = '0';
+            existingFab.style.pointerEvents = 'none';
+        }
 
         const overlay = document.createElement('div');
         overlay.id = 'referralWelcomeModal';
         overlay.style.cssText = `
             position: fixed;
             inset: 0;
-            background: rgba(22, 19, 16, 0.72);
-            backdrop-filter: blur(12px);
+            background: rgba(22, 19, 16, 0.62);
+            backdrop-filter: blur(10px);
             z-index: 99998;
             display: flex;
             align-items: center;
             justify-content: center;
             opacity: 0;
-            transition: opacity 0.35s ease;
-            padding: 20px;
+            transition: opacity 0.3s ease, background 0.55s ease;
+            padding: 10px;
+            overflow-y: auto;
         `;
 
         overlay.innerHTML = `
-            <div style="
+            <div id="referralWelcomeCard" style="
                 position: relative;
                 width: 100%;
-                max-width: 440px;
-                background: linear-gradient(160deg, #26221c 0%, #161310 100%);
-                border: 1px solid rgba(231, 221, 201, 0.18);
-                border-radius: 24px;
-                padding: 38px 32px 32px;
-                box-shadow: 0 25px 70px rgba(0, 0, 0, 0.45);
+                max-width: 400px;
+                margin: auto;
+                background: #fff;
+                border: 1px solid #e7ddc9;
+                border-radius: 22px;
+                padding: 20px 18px 16px;
+                box-shadow: 0 24px 60px rgba(22, 19, 16, 0.28);
                 text-align: center;
-                overflow: hidden;
-                transform: translateY(30px) scale(0.92);
+                transform: translateY(24px) scale(0.96);
                 opacity: 0;
-                transition: transform 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.35s ease;
-            " id="referralWelcomeCard">
+                transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease;
+                font-family: 'Inter', system-ui, sans-serif;
+                max-height: calc(100dvh - 20px);
+                overflow-y: auto;
+            ">
                 <div style="
-                    position: absolute;
-                    top: -80px;
-                    left: -80px;
-                    width: 220px;
-                    height: 220px;
-                    background: radial-gradient(circle, rgba(63, 158, 112, 0.35), transparent 70%);
-                    border-radius: 50%;
-                    pointer-events: none;
-                "></div>
-                <div style="
-                    position: absolute;
-                    bottom: -100px;
-                    right: -60px;
-                    width: 240px;
-                    height: 240px;
-                    background: radial-gradient(circle, rgba(216, 200, 168, 0.16), transparent 70%);
-                    border-radius: 50%;
-                    pointer-events: none;
-                "></div>
-
-                <button id="closeReferralWelcome" style="
-                    position: absolute;
-                    top: 16px;
-                    right: 18px;
-                    background: rgba(255,255,255,0.08);
-                    border: none;
-                    color: rgba(255,255,255,0.75);
-                    width: 32px;
-                    height: 32px;
-                    border-radius: 50%;
-                    cursor: pointer;
-                    font-size: 16px;
-                    z-index: 2;
-                ">&times;</button>
-
-                <div style="
-                    width: 78px;
-                    height: 78px;
-                    margin: 0 auto 20px;
+                    width: 54px;
+                    height: 54px;
+                    margin: 0 auto 10px;
                     border-radius: 50%;
                     background: linear-gradient(160deg, #3f9e70, #245f46);
                     display: flex;
                     align-items: center;
                     justify-content: center;
-                    font-size: 38px;
-                    box-shadow: 0 10px 30px rgba(47, 125, 91, 0.4);
-                    animation: referralFloat 2.5s ease-in-out infinite;
-                ">🎁</div>
-
-                <p style="
-                    color: #d8c8a8;
-                    font-size: 12px;
-                    letter-spacing: 2px;
-                    text-transform: uppercase;
-                    margin: 0 0 8px;
-                    font-weight: 700;
-                ">REFERIDOS</p>
-
-                <h2 style="
-                    color: white;
-                    font-size: 30px;
-                    font-weight: 800;
-                    margin: 0 0 14px;
-                    text-shadow: 0 2px 10px rgba(0,0,0,0.3);
-                ">¡Refiere y gana!</h2>
-
-                <p style="
-                    color: rgba(255,255,255,0.9);
-                    font-size: 16px;
-                    line-height: 1.6;
-                    margin: 0 0 22px;
-                ">Comparte JC-C con alguien más. Si acepta usando tu código, ganas <strong style="color:#e7ddc9">1 mes de uso completamente gratis</strong>.</p>
-
-                <div style="
-                    background: rgba(255,255,255,0.06);
-                    border: 1px solid rgba(231,221,201,0.15);
-                    border-radius: 16px;
-                    padding: 16px;
-                    margin-bottom: 22px;
+                    color: #fff;
+                    box-shadow: 0 10px 24px rgba(47, 125, 91, 0.3);
                 ">
-                    <span style="color: rgba(255,255,255,0.6); font-size: 12px; display: block; margin-bottom: 6px;">TU CÓDIGO</span>
-                    <strong id="referralWelcomeCode" style="color: white; font-size: 26px; letter-spacing: 6px;">······</strong>
+                    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor"
+                        stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 3v3.2M10.4 4.6h3.2"></path>
+                        <circle cx="8.5" cy="12" r="3.1"></circle>
+                        <path d="M3.2 21a5.3 5.3 0 0 1 10.6 0"></path>
+                        <circle cx="17.2" cy="12.8" r="2.4"></circle>
+                        <path d="M15.4 21a4.8 4.8 0 0 1 5.4-4.7"></path>
+                    </svg>
+                </div>
+                <p style="font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: #2f7d5b; font-weight: 800; margin: 0 0 5px;">Referidos</p>
+                <h2 style="font-size: 21px; line-height: 1.15; color: #161310; margin: 0 0 6px; font-weight: 800;">Invita y gana 1 mes gratis</h2>
+                <p style="font-size: 12.5px; line-height: 1.45; color: #7c7466; margin: 0 0 12px;">Comparte tu código. Cuando tu invitado active su cuenta, ganas 1 mes de JC-C gratis.</p>
+
+                <div style="background: #faf8f3; border: 1.5px dashed #d8c8a8; border-radius: 14px; padding: 10px 12px; margin-bottom: 9px;">
+                    <span style="display: block; font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: #7c7466; font-weight: 700; margin-bottom: 3px;">Tu código</span>
+                    <strong id="referralWelcomeCode" style="display: block; font-size: 27px; letter-spacing: .22em; color: #26221c; font-weight: 800; font-variant-numeric: tabular-nums;">······</strong>
                 </div>
 
-                <button id="goToReferrals" style="
-                    width: 100%;
-                    background: linear-gradient(160deg, #3f9e70, #245f46);
-                    color: white;
-                    border: none;
-                    border-radius: 16px;
-                    padding: 16px 24px;
-                    font-size: 16px;
-                    font-weight: 700;
-                    cursor: pointer;
-                    box-shadow: 0 8px 24px rgba(47,125,91,0.35);
-                    transition: transform 0.2s ease, filter 0.2s ease;
-                ">Ver mis referidos</button>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+                    <button id="copyReferralCode" type="button" class="rw-btn rw-secondary" disabled>
+                        <i class="fas fa-copy"></i> Copiar
+                    </button>
+                    <button id="shareReferralWhatsapp" type="button" class="rw-btn rw-whatsapp" disabled>
+                        <i class="fab fa-whatsapp"></i> WhatsApp
+                    </button>
+                </div>
+
+                <button id="acceptReferralOnboarding" type="button" class="rw-btn rw-primary">Entendido</button>
             </div>
         `;
 
-        const style = document.createElement('style');
-        style.id = 'referralWelcomeStyles';
-        style.textContent = `
-            @keyframes referralFloat {
-                0%, 100% { transform: translateY(0); }
-                50% { transform: translateY(-8px); }
-            }
-            #goToReferrals:hover { transform: translateY(-2px); filter: brightness(1.08); }
-            #goToReferrals:active { transform: translateY(0); }
-            #closeReferralWelcome:hover { background: rgba(255,255,255,0.16); color: white; }
-        `;
-        document.head.appendChild(style);
+        if (!document.getElementById('referralOnboardingStyles')) {
+            const style = document.createElement('style');
+            style.id = 'referralOnboardingStyles';
+            style.textContent = `
+                #referralWelcomeModal .rw-btn {
+                    display: flex; align-items: center; justify-content: center; gap: 6px;
+                    width: 100%; padding: 11px 8px; border: none; border-radius: 12px;
+                    font-family: 'Inter', system-ui, sans-serif; font-size: 13px; font-weight: 700;
+                    cursor: pointer; transition: transform .18s ease, filter .18s ease, opacity .18s ease;
+                }
+                #referralWelcomeModal .rw-btn:hover { transform: translateY(-1px); filter: brightness(1.04); }
+                #referralWelcomeModal .rw-btn:active { transform: translateY(0); }
+                #referralWelcomeModal .rw-btn:disabled { cursor: not-allowed; opacity: .55; transform: none; filter: none; }
+                #referralWelcomeModal .rw-secondary { background: #f2ece0; color: #26221c; border: 1px solid #e7ddc9; }
+                #referralWelcomeModal .rw-whatsapp { background: #25d366; color: #fff; }
+                #referralWelcomeModal .rw-primary {
+                    background: linear-gradient(135deg, #3f9e70, #245f46); color: #fff;
+                    box-shadow: 0 8px 20px rgba(47, 125, 91, 0.28);
+                }
+            `;
+            document.head.appendChild(style);
+        }
 
         document.body.appendChild(overlay);
         requestAnimationFrame(() => {
@@ -582,40 +652,183 @@
             card.style.transform = 'translateY(0) scale(1)';
         });
 
-        function closeModal() {
-            overlay.style.opacity = '0';
-            setTimeout(() => overlay.remove(), 350);
-        }
+        setReferralActionsEnabled(false);
+        loadReferralCode();
 
-        document.getElementById('closeReferralWelcome').addEventListener('click', closeModal);
-        overlay.addEventListener('click', (e) => { if (e.target === overlay) closeModal(); });
-        document.getElementById('goToReferrals').addEventListener('click', () => {
-            window.location.href = 'referidos.html';
+        document.getElementById('copyReferralCode').addEventListener('click', async () => {
+            if (!referralCodeValue) return;
+            const ok = await copyReferralText(referralCodeValue);
+            const btn = document.getElementById('copyReferralCode');
+            const original = btn.innerHTML;
+            btn.innerHTML = ok ? '<i class="fas fa-check"></i> ¡Copiado!' : '<i class="fas fa-times"></i> No se pudo';
+            setTimeout(() => { btn.innerHTML = original; }, 1600);
         });
 
-        loadReferralCode();
+        document.getElementById('shareReferralWhatsapp').addEventListener('click', () => {
+            if (!referralCodeValue) return;
+            const link = new URL(`register.html?ref=${encodeURIComponent(referralCodeValue)}`, window.location.href).href;
+            const text = `¡Hola! Te recomiendo JC-C para organizar tu negocio. Regístrate con mi código ${referralCodeValue} y recibe 25% de descuento en tu primer mes: ${link}`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+        });
+
+        document.getElementById('acceptReferralOnboarding').addEventListener('click', () => {
+            markReferralOnboardingSeen();
+            collapseReferralIntoFab(overlay, document.getElementById('referralWelcomeCard'), document.getElementById('referralFab'));
+        });
     }
+
+    function setReferralActionsEnabled(enabled) {
+        ['copyReferralCode', 'shareReferralWhatsapp'].forEach(id => {
+            const btn = document.getElementById(id);
+            if (!btn) return;
+            btn.disabled = !enabled;
+        });
+    }
+
+    async function copyReferralText(text) {
+        try {
+            await navigator.clipboard.writeText(text);
+            return true;
+        } catch (_) {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                const ok = document.execCommand('copy');
+                ta.remove();
+                return ok;
+            } catch (_) {
+                return false;
+            }
+        }
+    }
+
+    function collapseReferralIntoFab(overlay, card, fab) {
+        const cardRect = card ? card.getBoundingClientRect() : null;
+        const fabRect = fab ? fab.getBoundingClientRect() : null;
+        overlay.style.pointerEvents = 'none';
+        overlay.style.background = 'rgba(22, 19, 16, 0)';
+        if (card && cardRect) {
+            const targetX = fabRect ? fabRect.left + fabRect.width / 2 : 42;
+            const targetY = fabRect ? fabRect.top + fabRect.height / 2 : window.innerHeight - 41;
+            const dx = targetX - (cardRect.left + cardRect.width / 2);
+            const dy = targetY - (cardRect.top + cardRect.height / 2);
+            card.style.transition = 'transform .55s cubic-bezier(.4, 0, .2, 1), opacity .55s ease';
+            card.style.transform = `translate(${dx}px, ${dy}px) scale(.12)`;
+            card.style.opacity = '0';
+        }
+        setTimeout(() => {
+            const f = document.getElementById('referralFab');
+            if (f) {
+                f.style.opacity = '1';
+                f.style.pointerEvents = 'auto';
+            }
+        }, 300);
+        setTimeout(() => {
+            overlay.remove();
+            const f = document.getElementById('referralFab');
+            if (f) {
+                f.style.opacity = '1';
+                f.style.pointerEvents = 'auto';
+            }
+            showReferralHint();
+        }, 560);
+    }
+
+    function showReferralHint() {
+        if (hasSeenReferralHint()) return;
+        markReferralHintSeen();
+        if (document.getElementById('referralHintOverlay')) return;
+
+        const overlay = document.createElement('div');
+        overlay.id = 'referralHintOverlay';
+        overlay.style.cssText = `
+            position: fixed;
+            inset: 0;
+            background: rgba(22, 19, 16, 0.55);
+            backdrop-filter: blur(3px);
+            z-index: 99996;
+        `;
+
+        const tip = document.createElement('a');
+        tip.id = 'referralHintTip';
+        tip.href = 'referidos.html';
+        tip.textContent = 'Presiona aquí cuando quieras invitar a alguien';
+        tip.style.cssText = `
+            position: fixed;
+            left: 16px;
+            bottom: calc(78px + env(safe-area-inset-bottom));
+            max-width: 220px;
+            background: #fff;
+            border: 1px solid #e7ddc9;
+            border-radius: 14px;
+            padding: 10px 12px;
+            font-family: 'Inter', system-ui, sans-serif;
+            font-size: 12.5px;
+            font-weight: 700;
+            line-height: 1.35;
+            color: #245f46;
+            text-decoration: none;
+            box-shadow: 0 12px 30px rgba(22, 19, 16, 0.22);
+            z-index: 99997;
+        `;
+
+        if (!document.getElementById('referralHintStyles')) {
+            const style = document.createElement('style');
+            style.id = 'referralHintStyles';
+            style.textContent = `
+                #referralHintTip::after {
+                    content: "";
+                    position: absolute;
+                    left: 22px;
+                    bottom: -6px;
+                    width: 12px;
+                    height: 12px;
+                    background: #fff;
+                    border-right: 1px solid #e7ddc9;
+                    border-bottom: 1px solid #e7ddc9;
+                    transform: rotate(45deg);
+                }
+                #referralHintTip:hover { background: #f2ece0; }
+            `;
+            document.head.appendChild(style);
+        }
+
+        const cleanup = () => {
+            overlay.remove();
+            tip.remove();
+        };
+        overlay.addEventListener('click', cleanup);
+        tip.addEventListener('click', cleanup);
+        const fab = document.getElementById('referralFab');
+        if (fab) fab.addEventListener('click', cleanup, { once: true });
+
+        document.body.appendChild(overlay);
+        document.body.appendChild(tip);
+    }
+
+    let referralCodeValue = '';
 
     async function loadReferralCode() {
         const el = document.getElementById('referralWelcomeCode');
         if (!el) return;
+        referralCodeValue = '';
+        setReferralActionsEnabled(false);
         try {
             const token = localStorage.getItem('authToken') || localStorage.getItem('jwtToken') || localStorage.getItem('token');
-            let userId = localStorage.getItem('userId');
-            if (!userId && token) {
-                try {
-                    const payload = JSON.parse(atob(token.split('.')[1]));
-                    userId = payload.id;
-                    if (userId) localStorage.setItem('userId', userId);
-                } catch (_) {}
-            }
+            const userId = getCurrentUserId();
             if (!userId) { el.textContent = '------'; return; }
             const res = await fetch(`https://losiones-fjt0.onrender.com/api/referido/${userId}`, {
                 headers: token ? { 'Authorization': `Bearer ${token}` } : {}
             });
             if (!res.ok) { el.textContent = '------'; return; }
             const data = await res.json();
-            el.textContent = data.codigoReferido || '------';
+            referralCodeValue = data.codigoReferido || '';
+            el.textContent = referralCodeValue || '------';
+            setReferralActionsEnabled(!!referralCodeValue);
         } catch (e) {
             el.textContent = '------';
         }

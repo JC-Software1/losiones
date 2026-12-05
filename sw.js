@@ -6,7 +6,7 @@
      con localStorage vía utils/offline.js)
    - CDNs (fonts/libs): caché primero + actualizar
    ========================================================= */
-const VERSION = "jc-c-v6";
+const VERSION = "jc-c-v8";
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGE_CACHE = `${VERSION}-pages`;
 
@@ -24,10 +24,13 @@ const PRECACHE = [
     "abonos.html",
     "liquidacion.html",
     "saleDetails.html",
+    "referidos.html",
     "manifest.json",
+    "favicon.ico",
     "icons/icon-192.png",
     "icons/icon-512.png",
     "icons/apple-touch-icon.png",
+    "icons/icon-maskable-512.png",
     // CSS (todos)
     "css/app-theme.css",
     "css/dashboard.css",
