@@ -4,6 +4,7 @@ const validator = require("validator");
 const router = express.Router();
 const auth = require("../middleware/auth");
 const User = require("../models/Users");
+const VendedorAsignado = require("../models/VendedorAsignado");
 const { registrarHistorial } = require("../helpers/referidos");
 
 // Crear trabajador bajo el mismo negocio/NIT del administrador
@@ -74,42 +75,45 @@ router.post("/crear-trabajador", auth, async (req, res) => {
     }
 });
 
-// Listar trabajadores del administrador actual (incluye los asignados antiguamente via VendedorAsignado)
+// Listar trabajadores del administrador actual (sistema nuevo y sistema antiguo)
 router.get("/trabajadores", auth, async (req, res) => {
     try {
         if (req.user.tipo !== 2 && req.user.tipo !== 3) {
             return res.status(403).json({ error: "No autorizado" });
         }
-        // Obtener trabajadores con el campo jefe establecido directamente
-        const filtroDirecto = req.user.tipo === 2
-            ? { jefe: req.user.id }
-            : { jefe: { $ne: null } };
-        const directWorkers = await User.find(filtroDirecto).select("-password").sort({ createdAt: -1 });
+        const trabajos = [];
 
-        // Obtener trabajadores asignados antiguamente via VendedorAsignado
-        const asignados = await VendedorAsignado.find({ administrador: req.user.id }).select("vendedor");
-        const vendedorIds = asignados.map(a => a.vendedor);
+        // 1. Obtener trabajadores con campo jefe directo (sistema nuevo)
+        const nuevoFiltro = req.user.tipo === 2
+            ? { tipo: 1, jefe: req.user.id }
+            : { tipo: 1, jefe: { $ne: null } };
+        const nuevoos = await User.find(nuevoFiltro).select("-password").sort({ createdAt: -1 });
+        trabajos.push(...nuevoos);
 
-        // Obtener los documentos de usuario de esos trabajadores
-        const oldWorkers = vendedorIds.length > 0
-            ? await User.find({ _id: { $in: vendedorIds } }).select("-password -jefe").sort({ createdAt: -1 })
-            : [];
-
-        // Combinar y remover duplicados por _id
-        const verIds = new Set();
-        const todos = [];
-        const agregar = (arr) => {
-            for (const w of arr) {
-                if (!verIds.has(w._id)) {
-                    verIds.add(w._id);
-                    todos.push(w);
-                }
+        // 2. Intentar obtener trabajadores del sistema antiguo (VendedorAsignado)
+        try {
+            const antiguos = await VendedorAsignado.find({ administrador: req.user.id }).select("vendedor");
+            const vendedorIds = antiguos.map(a => a.vendedor);
+            if (vendedorIds.length > 0) {
+                const usersAntiguos = await User.find({ _id: { $in: vendedorIds } }).select("-password");
+                trabajos.push(...usersAntiguos);
             }
-        };
-        agregar(directWorkers);
-        agregar(oldWorkers);
+        } catch (e) {
+            // Si falla el sistema antiguo, continuamos solo con el nuevo
+            console.log("No se pudieron cargar trabajadores antiguos:", e.message);
+        }
 
-        res.json(todos);
+        // Remover duplicados por _id usando un Set simple
+        const verIds = new Set();
+        const únicos = [];
+        for (const w of trabajos) {
+            if (!verIds.has(w._id.toString())) {
+                verIds.add(w._id.toString());
+                únicos.push(w);
+            }
+        }
+
+        res.json(únicos);
     } catch (e) {
         res.status(500).json({ error: "Error al obtener trabajadores" });
     }
