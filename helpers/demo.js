@@ -42,6 +42,7 @@ async function ensureDemo() {
             password: hash,
             tipo: 1,
             jefe: admin._id,
+            permisos: true,
             businessName: admin.businessName,
             businessNit: admin.businessNit,
             esDemo: true,

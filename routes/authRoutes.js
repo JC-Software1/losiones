@@ -75,13 +75,13 @@ router.post("/register", auth, async (req, res) => {
   }
 });
 
-/* ----------  LOGIN DEMO (cuenta de prueba compartida, tipo 1) ---------- */
+/* ----------  LOGIN DEMO (cuenta de prueba compartida, admin enlazado a su trabajador) ---------- */
 router.post("/demo", async (req, res) => {
   try {
     const { maybeResetDemo } = require("../helpers/demo");
     const { admin, worker } = await maybeResetDemo();
 
-    // Asegurar enlace entre admin demo y trabajador demo
+    // Asegurar enlace entre admin demo y trabajador demo para aislar sus datos
     if (!worker.jefe || worker.jefe.toString() !== admin._id.toString()) {
       worker.jefe = admin._id;
       await worker.save();
@@ -92,7 +92,7 @@ router.post("/demo", async (req, res) => {
     }
 
     const token = jwt.sign(
-      { id: worker._id, tipo: worker.tipo },
+      { id: admin._id, tipo: admin.tipo },
       process.env.JWT_SECRET,
       { expiresIn: "1d" }
     );
