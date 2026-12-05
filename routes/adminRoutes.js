@@ -4,6 +4,7 @@ const validator = require("validator");
 const router = express.Router();
 const auth = require("../middleware/auth");
 const User = require("../models/Users");
+const VendedorAsignado = require("../models/VendedorAsignado");
 const { registrarHistorial } = require("../helpers/referidos");
 
 // Crear trabajador bajo el mismo negocio/NIT del administrador
