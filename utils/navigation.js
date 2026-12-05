@@ -248,7 +248,6 @@
     }
 
     function currentNavItems() {
-        const isAdmin = localStorage.getItem('userType') === '2' || localStorage.getItem('userType') === '3';
         const isSuperAdmin = localStorage.getItem('userType') === '3';
         const currentPath = window.location.pathname.split('/').pop() || 'index.html';
 
@@ -268,15 +267,6 @@
             { href: 'ajustes.html', icon: 'fas fa-cogs', text: 'Ajustes' }
         ];
 
-        const adminItems = [
-            { href: 'admin.html', icon: 'fas fa-user-cog', text: 'Admin' },
-            { href: 'GestorVendedores.html', icon: 'fas fa-users-cog', text: 'Vendedores' },
-            { href: 'trabajadores.html', icon: 'fas fa-user-group', text: 'Trabajadores' },
-            { href: 'inspeccion-liquidacion.html', icon: 'fas fa-search-dollar', text: 'Inspección' },
-            { href: 'saleDetails.html', icon: 'fas fa-info-circle', text: 'Detalles' },
-            { href: 'fix-liquidations.html', icon: 'fas fa-tools', text: 'Fix Liq.' }
-        ];
-
         let navHtml = '';
         navItems.forEach(item => {
             if (item.href !== currentPath) {
@@ -287,18 +277,6 @@
                     </a>`;
             }
         });
-
-        if (isAdmin) {
-            adminItems.forEach(item => {
-                if (item.href !== currentPath) {
-                    navHtml += `
-                        <a href="${item.href}" class="nav-item admin-exclusive">
-                            <i class="${item.icon}"></i>
-                            <span>${item.text}</span>
-                        </a>`;
-                }
-            });
-        }
 
         if (isSuperAdmin && currentPath !== 'superAdmin.html') {
             navHtml += `
@@ -349,7 +327,6 @@
             return;
         }
 
-        const isAdmin = localStorage.getItem('userType') === '2' || localStorage.getItem('userType') === '3';
         const isSuperAdmin = localStorage.getItem('userType') === '3';
         const currentPath = window.location.pathname.split('/').pop() || 'index.html';
 
@@ -372,15 +349,6 @@
             { href: 'ajustes.html', icon: 'fas fa-cogs', text: 'Ajustes' }
         ];
 
-        const adminItems = [
-            { href: 'admin.html', icon: 'fas fa-user-cog', text: 'Admin' },
-            { href: 'GestorVendedores.html', icon: 'fas fa-users-cog', text: 'Vendedores' },
-            { href: 'trabajadores.html', icon: 'fas fa-user-group', text: 'Trabajadores' },
-            { href: 'inspeccion-liquidacion.html', icon: 'fas fa-search-dollar', text: 'Inspección' },
-            { href: 'saleDetails.html', icon: 'fas fa-info-circle', text: 'Detalles' },
-            { href: 'fix-liquidations.html', icon: 'fas fa-tools', text: 'Fix Liq.' }
-        ];
-
         let navHtml = '';
 
         // Filter out current page and "Recibos" (already absent from arrays)
@@ -393,18 +361,6 @@
                     </a>`;
             }
         });
-
-        if (isAdmin) {
-            adminItems.forEach(item => {
-                if (item.href !== currentPath) {
-                    navHtml += `
-                        <a href="${item.href}" class="nav-item admin-exclusive">
-                            <i class="${item.icon}"></i>
-                            <span>${item.text}</span>
-                        </a>`;
-                }
-            });
-        }
 
         if (isSuperAdmin && currentPath !== 'superAdmin.html') {
             navHtml += `
