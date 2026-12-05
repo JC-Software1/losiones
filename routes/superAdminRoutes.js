@@ -1,12 +1,13 @@
 const express = require("express");
 const jwt = require("jsonwebtoken");
+const mongoose = require("mongoose");
 const router = express.Router();
 const auth = require("../middleware/auth");
 const User = require("../models/Users");
 const Config = require("../models/Config");
 const Referido = require("../models/Referido");
 const HistorialUsuario = require("../models/HistorialUsuario");
-const { sumarMesGratis, registrarHistorial } = require("../helpers/referidos");
+const { sumarMesGratis, registrarHistorial, asegurarCodigoReferido } = require("../helpers/referidos");
 
 function soloSuperAdmin(req, res, next) {
     if (req.user.tipo !== 3) {
@@ -62,6 +63,10 @@ router.get("/solicitudes", auth, soloSuperAdmin, async (req, res) => {
 
 router.post("/solicitudes/:id/aprobar", auth, soloSuperAdmin, async (req, res) => {
     try {
+        if (!mongoose.isValidObjectId(req.params.id)) {
+            return res.status(400).json({ error: "Solicitud no válida" });
+        }
+
         const solicitud = await User.findById(req.params.id);
         if (!solicitud) return res.status(404).json({ error: "Solicitud no encontrada" });
         if (solicitud.estadoCuenta !== "pendiente") {
@@ -76,36 +81,49 @@ router.post("/solicitudes/:id/aprobar", auth, soloSuperAdmin, async (req, res) =
         venc.setMonth(venc.getMonth() + 1);
         solicitud.fechaVencimiento = venc;
 
-        // Recompensa al referidor (una sola vez por nueva cuenta aprobada)
+        // Recompensa al referidor (una sola vez por nueva cuenta aprobada).
+        // Se comprueba el log de Referido para que un reintento no duplique el premio.
         let recompensaAplicada = false;
+        const yaRecompensado = solicitud.referidoRecompensaAplicada ||
+            !!(await Referido.exists({ usuarioReferido: solicitud._id }));
+
         if (
             solicitud.referidoPor &&
             !solicitud.referidoDeshabilitado &&
-            !solicitud.referidoRecompensaAplicada
+            !yaRecompensado
         ) {
             const dueno = await User.findById(solicitud.referidoPor);
             if (dueno) {
                 dueno.fechaVencimiento = sumarMesGratis(dueno);
                 dueno.referidosActivos = (dueno.referidosActivos || 0) + 1;
                 dueno.bonoMesGratis = true;
-                await dueno.save();
 
-                solicitud.referidoRecompensaAplicada = true;
-                recompensaAplicada = true;
-
-                await Referido.create({
-                    codigo: solicitud.codigoReferidoUsado || dueno.codigoReferido,
-                    usuarioCreador: dueno._id,
-                    usuarioReferido: solicitud._id,
-                    estado: "completado",
-                    fechaCompletado: hoy
-                });
+                const codigoLog = solicitud.codigoReferidoUsado ||
+                    dueno.codigoReferido ||
+                    (await asegurarCodigoReferido(dueno));
 
                 dueno.pendingCongrats = dueno.pendingCongrats || [];
                 dueno.pendingCongrats.push(JSON.stringify({
                     tipo: "referido_ganado",
                     referido: solicitud.businessName || solicitud.name || solicitud.username
                 }));
+                await dueno.save();
+
+                solicitud.referidoRecompensaAplicada = true;
+                recompensaAplicada = true;
+
+                // El log no debe impedir la aprobación si el índice legado aún existe.
+                try {
+                    await Referido.create({
+                        codigo: codigoLog,
+                        usuarioCreador: dueno._id,
+                        usuarioReferido: solicitud._id,
+                        estado: "completado",
+                        fechaCompletado: hoy
+                    });
+                } catch (errorLog) {
+                    console.error("No se pudo registrar el log de referido:", errorLog.message);
+                }
 
                 await registrarHistorial(
                     dueno._id,
@@ -133,7 +151,7 @@ router.post("/solicitudes/:id/aprobar", auth, soloSuperAdmin, async (req, res) =
             solicitud._id,
             "aprobacion",
             "Solicitud aprobada y pago registrado" + (recompensaAplicada ? " (recompensa de referido aplicada)" : ""),
-            { montoPagado: req.body.montoPagado ?? null, recompensaAplicada },
+            { montoPagado: req.body && req.body.montoPagado !== undefined ? req.body.montoPagado : null, recompensaAplicada },
             req.user.id
         );
 
@@ -145,7 +163,10 @@ router.post("/solicitudes/:id/aprobar", auth, soloSuperAdmin, async (req, res) =
         });
     } catch (e) {
         console.error("Error aprobando solicitud:", e);
-        res.status(500).json({ error: "Error al aprobar la solicitud" });
+        res.status(500).json({
+            error: "Error al aprobar la solicitud",
+            detalle: e.message
+        });
     }
 });
 

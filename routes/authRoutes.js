@@ -118,6 +118,18 @@ router.post("/login", async (req, res) => {
 
     if (!user) return res.status(400).json({ error: "Usuario no encontrado" });
 
+    // La cuenta debe estar aprobada por el super administrador
+    if (user.estadoCuenta === "pendiente") {
+      return res.status(403).json({
+        error: "Tu solicitud está pendiente de aprobación. Te avisaremos por WhatsApp cuando esté activa."
+      });
+    }
+    if (user.estadoCuenta === "rechazado") {
+      return res.status(403).json({
+        error: "Tu solicitud fue rechazada. Comunícate con soporte al 3016726199"
+      });
+    }
+
     // Verificar si el usuario está bloqueado
     if (user.bloqueado) {
       return res.status(403).json({

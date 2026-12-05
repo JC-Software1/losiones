@@ -198,9 +198,17 @@
       return 3 - (parseInt(localStorage.getItem(REF_ATTEMPTS_KEY) || '0', 10));
     }
 
+    let ultimoCodigoFallido = null;
+
     function bloqueoActivo() {
       const until = parseInt(localStorage.getItem(REF_BLOCK_KEY) || '0', 10);
-      return until && Date.now() < until;
+      if (!until) return false;
+      if (Date.now() >= until) {
+        localStorage.removeItem(REF_BLOCK_KEY);
+        localStorage.removeItem(REF_ATTEMPTS_KEY);
+        return false;
+      }
+      return true;
     }
 
     function aplicarBloqueoReferido() {
@@ -211,10 +219,19 @@
       refHint.className = 'hint error';
     }
 
-    async function validarCodigo() {
+    async function validarCodigo(fromSubmit = false) {
       if (bloqueoActivo()) { aplicarBloqueoReferido(); return false; }
-      const codigo = refInput.value.trim();
-      if (!codigo) { refHint.textContent = 'Pon aquí el código de un referido y gana un descuento del 25% en tu primer mes.'; refHint.className = 'hint'; return true; }
+      const codigo = refInput.value.trim().toUpperCase();
+      if (!codigo) {
+        ultimoCodigoFallido = null;
+        refHint.textContent = 'Pon aquí el código de un referido y gana un descuento del 25% en tu primer mes.';
+        refHint.className = 'hint';
+        return true;
+      }
+      // Evitar descontar doble intento si blur y submit validan exactamente el mismo código inválido
+      if (fromSubmit && ultimoCodigoFallido === codigo) {
+        return false;
+      }
       try {
         const res = await fetch(`${API}/solicitud/validar-codigo`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -222,11 +239,13 @@
         });
         const data = await res.json();
         if (data.valido) {
+          ultimoCodigoFallido = null;
           refHint.textContent = `¡Código válido! Referido por ${data.dueno}. Ganarás 25% de descuento.`;
           refHint.className = 'hint ok';
           localStorage.removeItem(REF_ATTEMPTS_KEY);
           return true;
         }
+        ultimoCodigoFallido = codigo;
         const usados = parseInt(localStorage.getItem(REF_ATTEMPTS_KEY) || '0', 10) + 1;
         localStorage.setItem(REF_ATTEMPTS_KEY, String(usados));
         if (usados >= 3) {
@@ -244,7 +263,12 @@
       }
     }
 
-    refInput.addEventListener('blur', validarCodigo);
+    refInput.addEventListener('input', () => {
+      if (refInput.value.trim().toUpperCase() !== ultimoCodigoFallido) {
+        ultimoCodigoFallido = null;
+      }
+    });
+    refInput.addEventListener('blur', () => validarCodigo(false));
 
     document.getElementById('registerForm').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -263,7 +287,7 @@
       if (password !== confirmPassword) { showAlert('Las contraseñas no coinciden', 'error'); return; }
 
       if (codigoReferido) {
-        const ok = await validarCodigo();
+        const ok = await validarCodigo(true);
         if (!ok && !refInput.disabled) { showAlert('Corrige el código de referido o quítalo para continuar.', 'error'); return; }
       }
 
