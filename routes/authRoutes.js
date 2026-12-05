@@ -75,7 +75,41 @@ router.post("/register", auth, async (req, res) => {
   }
 });
 
-/* ----------  LOGIN ---------- */
+/* ----------  LOGIN DEMO (cuenta de prueba compartida, tipo 1) ---------- */
+router.post("/demo", async (req, res) => {
+  try {
+    const { maybeResetDemo } = require("../helpers/demo");
+    const { admin, worker } = await maybeResetDemo();
+
+    // Asegurar enlace entre admin demo y trabajador demo
+    if (!worker.jefe || worker.jefe.toString() !== admin._id.toString()) {
+      worker.jefe = admin._id;
+      await worker.save();
+    }
+    if (!admin.linkedVendedor || admin.linkedVendedor.toString() !== worker._id.toString()) {
+      admin.linkedVendedor = worker._id;
+      await admin.save();
+    }
+
+    const token = jwt.sign(
+      { id: worker._id, tipo: worker.tipo },
+      process.env.JWT_SECRET,
+      { expiresIn: "1d" }
+    );
+    res.status(200).json({
+      token,
+      worker: {
+        id: worker._id,
+        name: worker.name,
+        username: worker.username
+      }
+    });
+  } catch (e) {
+    console.error("Error en login demo:", e);
+    res.status(500).json({ error: "No se pudo iniciar la cuenta de prueba" });
+  }
+});
+
 /* ----------  LOGIN ---------- */
 router.post("/login", async (req, res) => {
   try {
@@ -520,12 +554,15 @@ router.delete("/vendedor/:id", auth, async (req, res) => {
       return res.status(400).json({ error: "El usuario no es un vendedor" });
     }
 
-    // Si es tipo 2, verificar que el vendedor esté asignado
+    // Si es tipo 2, verificar que el vendedor pertenezca al jefe o esté asignado
     if (req.user.tipo === 2) {
-      const asignacion = await VendedorAsignado.findOne({
-        administrador: req.user.id,
-        vendedor: vendedor._id
-      });
+      const esJefeDirecto = vendedor.jefe && vendedor.jefe.toString() === req.user.id;
+      const asignacion = esJefeDirecto
+        ? true
+        : await VendedorAsignado.findOne({
+            administrador: req.user.id,
+            vendedor: vendedor._id
+          });
 
       if (!asignacion) {
         return res.status(403).json({ error: "No tienes permiso para eliminar este vendedor" });
@@ -595,8 +632,8 @@ router.get('/vendedor/:id/permisos-detallados', auth, async (req, res) => {
       return res.status(404).json({ error: 'Vendedor no encontrado' });
     }
 
-    // Verificar que el vendedor pertenezca al jefe actual
-    if (vendedor.jefe && vendedor.jefe.toString() !== req.user.id) {
+    // Verificar que el vendedor pertenezca al jefe actual (o sea superadmin)
+    if (req.user.tipo !== 3 && vendedor.jefe && vendedor.jefe.toString() !== req.user.id) {
       return res.status(403).json({ error: 'Este vendedor no está asignado a ti' });
     }
 
@@ -627,8 +664,8 @@ router.put('/vendedor/:id/permisos-detallados', auth, async (req, res) => {
       return res.status(404).json({ error: 'Vendedor no encontrado' });
     }
 
-    // Verificar que el vendedor pertenezca al jefe actual
-    if (vendedor.jefe && vendedor.jefe.toString() !== req.user.id) {
+    // Verificar que el vendedor pertenezca al jefe actual (o sea superadmin)
+    if (req.user.tipo !== 3 && vendedor.jefe && vendedor.jefe.toString() !== req.user.id) {
       return res.status(403).json({ error: 'Este vendedor no está asignado a ti' });
     }
 
@@ -655,7 +692,7 @@ router.put('/vendedor/:id/permisos-detallados', auth, async (req, res) => {
 // Ruta para obtener los permisos del usuario actual (para el frontend)
 router.get('/mis-permisos', auth, async (req, res) => {
   try {
-    const usuario = await User.findById(req.user.id).populate('linkedVendedor', 'name _id');
+    const usuario = await User.findById(req.user.originalId || req.user.id).populate('linkedVendedor', 'name _id');
 
     if (!usuario) {
       return res.status(404).json({ error: 'Usuario no encontrado' });
@@ -989,7 +1026,7 @@ router.delete("/link-vendedor", auth, async (req, res) => {
 /* ---------- MATIAS API CONFIG ---------- */
 router.get("/config/matias", auth, async (req, res) => {
   try {
-    const user = await User.findById(req.user.id);
+    const user = await User.findById(req.user.originalId || req.user.id);
     if (!user) return res.status(404).json({ error: "Usuario no encontrado" });
     res.json(user.matiasConfig || {});
   } catch (e) {
@@ -1000,7 +1037,7 @@ router.get("/config/matias", auth, async (req, res) => {
 router.put("/config/matias", auth, async (req, res) => {
   try {
     const { activo, token, prefix, resolutionNumber, environment, from, to, currentNumber, nit, dv, razonSocial, email, direccion, municipioId, defaultTaxType, defaultTaxPercent, ncPrefix, ncCurrentNumber, ndPrefix, ndCurrentNumber } = req.body;
-    const user = await User.findById(req.user.id);
+    const user = await User.findById(req.user.originalId || req.user.id);
     if (!user) return res.status(404).json({ error: "Usuario no encontrado" });
 
     user.matiasConfig = {
