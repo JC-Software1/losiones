@@ -67,8 +67,11 @@ const UserSchema = new mongoose.Schema({
     esDemo: { type: Boolean, default: false },
     demoLastReset: { type: Date, default: null },
     pendingCongrats: [{ type: String }],
-    // ENLACE DE ADMINISTRADOR
+    // ENLACE DE ADMINISTRADOR Y SEDES
     linkedVendedor: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    puedeCrearSedes: { type: Boolean, default: false },
+    otraSede: { type: Boolean, default: false },
+    cuentaDatos: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     // CONFIGURACIÓN MATIAS API
     matiasConfig: {
         activo: { type: Boolean, default: false },

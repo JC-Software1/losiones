@@ -7,6 +7,22 @@ const User = require("../models/Users");
 const VendedorAsignado = require("../models/VendedorAsignado");
 const { registrarHistorial } = require("../helpers/referidos");
 
+// Consultar si el administrador actual tiene permiso para crear otras sedes
+router.get("/permisos-sede", auth, async (req, res) => {
+    try {
+        if (req.user.tipo !== 2 && req.user.tipo !== 3) {
+            return res.status(403).json({ error: "No autorizado" });
+        }
+        if (req.user.tipo === 3) {
+            return res.json({ puedeCrearSedes: true });
+        }
+        const admin = await User.findById(req.user.id).select("puedeCrearSedes");
+        res.json({ puedeCrearSedes: Boolean(admin && admin.puedeCrearSedes) });
+    } catch (e) {
+        res.status(500).json({ error: "Error al consultar permisos de sede" });
+    }
+});
+
 // Crear trabajador bajo el mismo negocio/NIT del administrador
 router.post("/crear-trabajador", auth, async (req, res) => {
     try {
@@ -14,7 +30,7 @@ router.post("/crear-trabajador", auth, async (req, res) => {
             return res.status(403).json({ error: "No autorizado" });
         }
 
-        const { name, username, password, whatsapp = "", jefeId } = req.body;
+        const { name, username, password, whatsapp = "", jefeId, otraSede = false } = req.body;
 
         if (!name || !name.trim()) return res.status(400).json({ error: "El nombre es obligatorio" });
         if (!username || !username.trim()) return res.status(400).json({ error: "El usuario es obligatorio" });
@@ -31,8 +47,25 @@ router.post("/crear-trabajador", auth, async (req, res) => {
         }
         if (!admin) return res.status(404).json({ error: "Administrador no encontrado" });
 
+        const crearOtraSede = Boolean(otraSede);
+        if (crearOtraSede && req.user.tipo !== 3 && !admin.puedeCrearSedes) {
+            return res.status(403).json({ error: "No tienes permiso para crear otra sede. Solicita habilitación al super administrador." });
+        }
+
         const existe = await User.findOne({ username: username.trim() });
         if (existe) return res.status(400).json({ error: "Ese nombre de usuario ya está en uso" });
+
+        let cuentaDatosId = null;
+        if (!crearOtraSede) {
+            const trabajadorPrincipal = await User.findOne({
+                jefe: admin._id,
+                tipo: 1,
+                otraSede: { $ne: true }
+            }).sort({ createdAt: 1 });
+            if (trabajadorPrincipal) {
+                cuentaDatosId = trabajadorPrincipal.cuentaDatos || trabajadorPrincipal._id;
+            }
+        }
 
         const hash = await bcrypt.hash(password, 10);
         const trabajador = await User.create({
@@ -42,6 +75,8 @@ router.post("/crear-trabajador", auth, async (req, res) => {
             whatsapp: whatsapp.trim(),
             tipo: 1,
             jefe: admin._id,
+            otraSede: crearOtraSede,
+            cuentaDatos: cuentaDatosId,
             businessName: admin.businessName || "",
             businessNit: admin.businessNit || "",
             estadoCuenta: "activo",
@@ -50,11 +85,16 @@ router.post("/crear-trabajador", auth, async (req, res) => {
             referidoDeshabilitado: true
         });
 
+        if (!trabajador.cuentaDatos) {
+            trabajador.cuentaDatos = trabajador._id;
+            await trabajador.save();
+        }
+
         await registrarHistorial(
             trabajador._id,
             "nota",
-            `Trabajador creado por ${admin.businessName || admin.name}`,
-            {},
+            `Trabajador creado por ${admin.businessName || admin.name}${crearOtraSede ? " (Otra sede)" : ""}`,
+            { otraSede: crearOtraSede },
             req.user.id
         );
 
@@ -65,6 +105,8 @@ router.post("/crear-trabajador", auth, async (req, res) => {
                 name: trabajador.name,
                 username: trabajador.username,
                 whatsapp: trabajador.whatsapp,
+                otraSede: trabajador.otraSede,
+                cuentaDatos: trabajador.cuentaDatos,
                 businessName: trabajador.businessName,
                 businessNit: trabajador.businessNit
             }

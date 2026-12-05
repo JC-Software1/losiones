@@ -61,6 +61,11 @@
     .btn-primary { background: linear-gradient(160deg, var(--green-500), var(--green-700)); color: #fff; width: 100%; }
     .btn-ghost { background: var(--beige-100); color: var(--ink); }
     .btn-danger { background: #fbeaea; color: var(--danger); }
+    .sede-box { margin: 14px 0 6px; padding: 12px 14px; border: 1.5px dashed var(--beige-300); border-radius: 12px; background: var(--beige-50); }
+    .btn-sede { width: 100%; justify-content: center; background: var(--beige-100); color: var(--ink); border: 1.5px solid var(--beige-200); }
+    .btn-sede.active { background: var(--green-50); color: var(--green-700); border-color: var(--green-500); }
+    .btn-sede:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+    .sede-hint { font-size: 12px; color: var(--muted); margin-top: 6px; text-align: center; }
     .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
       background: var(--ink); color: #fff; padding: 12px 20px; border-radius: 12px; font-size: 14px; z-index: 2000; opacity: 0; transition: all .3s; box-shadow: 0 12px 30px rgba(0,0,0,.3); }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
@@ -137,6 +142,12 @@
             <div class="field"><label>Usuario *</label><input id="wUser" required placeholder="Usuario para iniciar sesión"></div>
             <div class="field"><label>Contraseña *</label><input id="wPass" type="password" required placeholder="Mínimo 6 caracteres"></div>
             <div class="field"><label>WhatsApp (opcional)</label><input id="wWa" placeholder="Ej: 3001234567"></div>
+            <div class="sede-box">
+              <button type="button" class="btn btn-sede" id="btnOtraSede" disabled>
+                <i class="fas fa-lock"></i> Otra sede (Bloqueado)
+              </button>
+              <p class="sede-hint" id="otraSedeHint">Solo el super administrador puede habilitar la creación de otras sedes.</p>
+            </div>
             <button class="btn btn-primary" type="submit" style="width: auto; margin-top: 10px;"><i class="fas fa-check"></i> Crear</button>
           </form>
         </div>
@@ -294,6 +305,44 @@
 
     let trabajadoresCargados = [];
     let trabajadorPermisosId = null;
+    let puedeCrearSedes = false;
+    let otraSedeSelected = false;
+
+    function actualizarBotonOtraSede() {
+      const btn = document.getElementById("btnOtraSede");
+      const hint = document.getElementById("otraSedeHint");
+      if (!btn || !hint) return;
+
+      if (!puedeCrearSedes) {
+        otraSedeSelected = false;
+        btn.disabled = true;
+        btn.classList.remove("active");
+        btn.innerHTML = '<i class="fas fa-lock"></i> Otra sede (Bloqueado)';
+        hint.textContent = "Solo el super administrador puede habilitar la creación de otras sedes.";
+        return;
+      }
+
+      btn.disabled = false;
+      if (otraSedeSelected) {
+        btn.classList.add("active");
+        btn.innerHTML = '<i class="fas fa-store"></i> Otra sede: Activada';
+        hint.textContent = "Este trabajador tendrá sus propios datos independientes.";
+      } else {
+        btn.classList.remove("active");
+        btn.innerHTML = '<i class="fas fa-store"></i> Otra sede (Opcional)';
+        hint.textContent = "Por defecto compartirá los mismos datos que tus demás trabajadores.";
+      }
+    }
+
+    async function cargarPermisoSede() {
+      try {
+        const res = await apiFetch("/admin/permisos-sede", "GET");
+        puedeCrearSedes = Boolean(res && res.puedeCrearSedes);
+      } catch (e) {
+        puedeCrearSedes = false;
+      }
+      actualizarBotonOtraSede();
+    }
 
     let toastTimer;
     function showToast(msg, type = "ok") {
@@ -380,16 +429,18 @@
       }
 
       try {
+        const targetId = worker && worker.cuentaDatos ? worker.cuentaDatos : id;
         await apiFetch(`/auth/link-vendedor/${id}`, "POST");
         sessionStorage.setItem("adminMode", "true");
-        sessionStorage.setItem("vendedorId", id);
+        sessionStorage.setItem("vendedorId", targetId);
         sessionStorage.setItem("vendedorName", worker ? worker.name : "Trabajador");
         window.location.href = "categories.html";
       } catch (err) {
         console.error("Error al iniciar modo inspección:", err);
         showToast("No se pudo establecer el enlace permanente, continuando...", "error");
+        const targetId = worker && worker.cuentaDatos ? worker.cuentaDatos : id;
         sessionStorage.setItem("adminMode", "true");
-        sessionStorage.setItem("vendedorId", id);
+        sessionStorage.setItem("vendedorId", targetId);
         sessionStorage.setItem("vendedorName", worker ? worker.name : "Trabajador");
         setTimeout(() => { window.location.href = "categories.html"; }, 1200);
       }
@@ -417,6 +468,7 @@
               <p>@${esc(w.username)} · WhatsApp: ${esc(w.whatsapp || "—")}</p>
             </div>
             <div style="display:flex;gap:6px;align-items:center">
+              ${w.otraSede ? '<span class="pill" style="background:var(--beige-100);color:var(--ink);">Otra sede</span>' : ''}
               <span class="pill ${bloqueado ? 'off' : 'ok'}">${bloqueado ? 'Bloqueado' : 'Activo'}</span>
               <button class="action-btn action-btn-primary" title="Inspeccionar" data-id="${w._id}" onclick="showInspeccionar(this.dataset.id)">I</button>
               <button class="action-btn action-btn-secondary" title="Permisos" data-id="${w._id}" onclick="showPermisos(this.dataset.id)">P</button>
@@ -447,13 +499,23 @@
     }
 
     function abrirModal() {
+      otraSedeSelected = false;
+      actualizarBotonOtraSede();
       document.getElementById("modalOverlay").classList.add("show");
       document.getElementById("wName").focus();
     }
     function cerrarModal() {
       document.getElementById("modalOverlay").classList.remove("show");
       document.getElementById("createWorkerForm").reset();
+      otraSedeSelected = false;
+      actualizarBotonOtraSede();
     }
+
+    document.getElementById("btnOtraSede").addEventListener("click", () => {
+      if (!puedeCrearSedes) return;
+      otraSedeSelected = !otraSedeSelected;
+      actualizarBotonOtraSede();
+    });
 
     document.getElementById("abrirModalBtn").addEventListener("click", abrirModal);
     document.getElementById("modalClose").addEventListener("click", cerrarModal);
@@ -470,7 +532,8 @@
           name: document.getElementById("wName").value.trim(),
           username: document.getElementById("wUser").value.trim(),
           password: document.getElementById("wPass").value,
-          whatsapp: document.getElementById("wWa").value.trim()
+          whatsapp: document.getElementById("wWa").value.trim(),
+          otraSede: otraSedeSelected
         });
         showToast("Trabajador creado.", "success");
         cerrarModal();
@@ -509,7 +572,10 @@
     window.eliminarTrabajador = eliminarTrabajador;
     window.showToast = showToast;
 
-    document.addEventListener("DOMContentLoaded", cargarTrabajadores);
+    document.addEventListener("DOMContentLoaded", () => {
+      cargarTrabajadores();
+      cargarPermisoSede();
+    });
   </script>
   <script src="utils/navigation.js" type="module"></script>
 </body>

@@ -219,4 +219,39 @@ router.get("/trabajadores/:userId", auth, soloSuperAdmin, async (req, res) => {
     }
 });
 
+// Habilitar o deshabilitar la creación de otras sedes para un administrador
+router.put("/admins/:id/otra-sede", auth, soloSuperAdmin, async (req, res) => {
+    try {
+        const admin = await User.findById(req.params.id);
+        if (!admin || admin.tipo !== 2) {
+            return res.status(404).json({ error: "Administrador no encontrado" });
+        }
+        const habilitar = req.body.puedeCrearSedes !== undefined
+            ? Boolean(req.body.puedeCrearSedes)
+            : !admin.puedeCrearSedes;
+
+        admin.puedeCrearSedes = habilitar;
+        await admin.save();
+
+        await registrarHistorial(
+            admin._id,
+            "nota",
+            habilitar
+                ? "Super admin habilitó la creación de otras sedes"
+                : "Super admin deshabilitó la creación de otras sedes",
+            { puedeCrearSedes: habilitar },
+            req.user.id
+        );
+
+        res.json({
+            message: habilitar
+                ? "Creación de otras sedes habilitada para este administrador"
+                : "Creación de otras sedes deshabilitada para este administrador",
+            puedeCrearSedes: admin.puedeCrearSedes
+        });
+    } catch (e) {
+        res.status(500).json({ error: "Error al actualizar permiso de otra sede" });
+    }
+});
+
 module.exports = router;

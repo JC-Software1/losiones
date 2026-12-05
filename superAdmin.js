@@ -218,11 +218,12 @@ function renderAdmins() {
                 <span><strong>NIT:</strong> ${esc(a.businessNit || "—")}</span>
                 <span><strong>WhatsApp:</strong> ${esc(a.whatsapp || "—")}</span>
                 <span><strong>Pago:</strong> ${fecha(a.fechaPago)} · <strong>Vence:</strong> ${fecha(a.fechaVencimiento)}</span>
-                <span>${bloqueado ? '<span class="pill off"><i class="fas fa-lock"></i> Bloqueado</span>' : '<span class="pill ok"><i class="fas fa-circle-check"></i> Activo</span>'} ${a.pagado ? '<span class="pill ok">Pagado</span>' : '<span class="pill warn">Sin pago</span>'}</span>
+                <span>${bloqueado ? '<span class="pill off"><i class="fas fa-lock"></i> Bloqueado</span>' : '<span class="pill ok"><i class="fas fa-circle-check"></i> Activo</span>'} ${a.pagado ? '<span class="pill ok">Pagado</span>' : '<span class="pill warn">Sin pago</span>'} ${a.puedeCrearSedes ? '<span class="pill ok"><i class="fas fa-store"></i> Otra sede</span>' : ''}</span>
             </div>
             <div class="actions">
                 <button class="btn btn-ghost" data-action="historial"><i class="fas fa-clock-rotate-left"></i> Historial</button>
                 <button class="btn btn-ghost" data-action="trabajadores"><i class="fas fa-users"></i> Trabajadores</button>
+                <button class="btn ${a.puedeCrearSedes ? 'btn-primary' : 'btn-ghost'}" data-action="otraSede"><i class="fas fa-store"></i> ${a.puedeCrearSedes ? 'Otra sede: Activa' : 'Habilitar otra sede'}</button>
                 <button class="btn ${bloqueado ? 'btn-primary' : 'btn-warn'}" data-action="bloqueo"><i class="fas ${bloqueado ? 'fa-lock-open' : 'fa-lock'}"></i> ${bloqueado ? 'Desbloquear' : 'Bloquear'}</button>
                 <button class="btn btn-ghost" data-action="pago"><i class="fas fa-calendar-check"></i> Fecha pago</button>
                 <button class="btn btn-ghost" data-action="editar"><i class="fas fa-pen"></i> Editar</button>
@@ -309,6 +310,24 @@ async function handleAdmin(id, action, btn) {
             });
         } catch (e) {
             document.getElementById("modalBody").innerHTML = `<div class="empty">No se pudieron cargar los trabajadores.</div>`;
+        }
+        return;
+    }
+
+    if (action === "otraSede") {
+        const habilitar = !admin.puedeCrearSedes;
+        const ok = await showConfirm(habilitar
+            ? `¿Habilitar la creación de otras sedes para ${admin.businessName || admin.name}?`
+            : `¿Deshabilitar la creación de otras sedes para ${admin.businessName || admin.name}?`);
+        if (!ok) return;
+        btn.disabled = true;
+        try {
+            const res = await apiFetch(`/superadmin/admins/${id}/otra-sede`, "PUT", { puedeCrearSedes: habilitar });
+            toast(res.message || "Permiso actualizado.");
+            await cargarAdmins();
+        } catch (e) {
+            toast(e.message, "error");
+            btn.disabled = false;
         }
         return;
     }
