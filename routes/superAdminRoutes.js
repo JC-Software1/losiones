@@ -1,4 +1,5 @@
 const express = require("express");
+const jwt = require("jsonwebtoken");
 const router = express.Router();
 const auth = require("../middleware/auth");
 const User = require("../models/Users");
@@ -251,6 +252,39 @@ router.put("/admins/:id/otra-sede", auth, soloSuperAdmin, async (req, res) => {
         });
     } catch (e) {
         res.status(500).json({ error: "Error al actualizar permiso de otra sede" });
+    }
+});
+
+// Entrar/inspeccionar la cuenta de un administrador
+router.post("/admins/:id/inspeccionar", auth, soloSuperAdmin, async (req, res) => {
+    try {
+        const admin = await User.findById(req.params.id);
+        if (!admin || admin.tipo !== 2) {
+            return res.status(404).json({ error: "Administrador no encontrado" });
+        }
+
+        const token = jwt.sign(
+            {
+                id: admin._id,
+                tipo: admin.tipo,
+                username: admin.username,
+                impersonatedBy: req.user.id
+            },
+            process.env.JWT_SECRET,
+            { expiresIn: "6h" }
+        );
+
+        res.json({
+            token,
+            admin: {
+                id: admin._id,
+                name: admin.name,
+                businessName: admin.businessName,
+                username: admin.username
+            }
+        });
+    } catch (e) {
+        res.status(500).json({ error: "Error al inspeccionar administrador" });
     }
 });
 

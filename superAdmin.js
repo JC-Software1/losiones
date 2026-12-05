@@ -1,5 +1,5 @@
 import { apiFetch } from "./utils/api.js";
-import { logout, getUserInfo, isAuthenticated } from "./utils/auth.js";
+import { logout, getUserInfo, isAuthenticated, getToken, setToken } from "./utils/auth.js";
 import { showNotification, showConfirm } from "./utils/notifications.js";
 
 /* ---------------- Guard de acceso ---------------- */
@@ -221,6 +221,7 @@ function renderAdmins() {
                 <span>${bloqueado ? '<span class="pill off"><i class="fas fa-lock"></i> Bloqueado</span>' : '<span class="pill ok"><i class="fas fa-circle-check"></i> Activo</span>'} ${a.pagado ? '<span class="pill ok">Pagado</span>' : '<span class="pill warn">Sin pago</span>'} ${a.puedeCrearSedes ? '<span class="pill ok"><i class="fas fa-store"></i> Otra sede</span>' : ''}</span>
             </div>
             <div class="actions">
+                <button class="btn btn-primary" data-action="inspeccionar"><i class="fas fa-eye"></i> Inspeccionar</button>
                 <button class="btn btn-ghost" data-action="historial"><i class="fas fa-clock-rotate-left"></i> Historial</button>
                 <button class="btn btn-ghost" data-action="trabajadores"><i class="fas fa-users"></i> Trabajadores</button>
                 <button class="btn ${a.puedeCrearSedes ? 'btn-primary' : 'btn-ghost'}" data-action="otraSede"><i class="fas fa-store"></i> ${a.puedeCrearSedes ? 'Otra sede: Activa' : 'Habilitar otra sede'}</button>
@@ -243,6 +244,32 @@ function renderAdmins() {
 async function handleAdmin(id, action, btn) {
     const admin = admins.find(a => a._id === id);
     if (!admin) return;
+
+    if (action === "inspeccionar") {
+        const ok = await showConfirm(`¿Entrar al panel del administrador ${admin.businessName || admin.name} (@${admin.username})?`);
+        if (!ok) return;
+        btn.disabled = true;
+        try {
+            const res = await apiFetch(`/superadmin/admins/${id}/inspeccionar`, "POST", {});
+            const currentToken = getToken();
+            if (currentToken) {
+                sessionStorage.setItem("superAdminTokenBackup", currentToken);
+                sessionStorage.setItem("superAdminInspectingName", admin.businessName || admin.name || admin.username);
+            }
+            sessionStorage.removeItem("adminMode");
+            sessionStorage.removeItem("vendedorId");
+            sessionStorage.removeItem("vendedorName");
+            setToken(res.token);
+            localStorage.setItem("userId", res.admin.id || "");
+            localStorage.setItem("userName", res.admin.username || "");
+            localStorage.setItem("userType", "2");
+            window.location.href = "GestorVendedores.html";
+        } catch (e) {
+            toast(e.message, "error");
+            btn.disabled = false;
+        }
+        return;
+    }
 
     if (action === "historial") {
         openModal(`Historial · ${admin.businessName || admin.name}`, `<div class="empty">Cargando historial...</div>`);
