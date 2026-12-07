@@ -10,7 +10,6 @@ const VendedorAsignado = require("../models/VendedorAsignado");
 
 const DEMO_ADMIN_USER = "demo";
 const DEMO_WORKER_USER = "demo.worker";
-const RESET_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
 
 async function ensureDemo() {
     let admin = await User.findOne({ username: DEMO_ADMIN_USER });
@@ -84,15 +83,10 @@ async function resetDemoData(ids) {
     await User.updateMany({ _id: { $in: ids } }, { $set: { demoLastReset: new Date() } });
 }
 
-// Revisa si debe reiniciar (cada 7 días)
+// La demo conserva sus datos entre sesiones (sin reinicio automático).
+// resetDemoData queda disponible solo para mantenimiento manual.
 async function maybeResetDemo() {
-    const { admin, worker } = await ensureDemo();
-    const ahora = Date.now();
-    const ultimo = admin.demoLastReset ? new Date(admin.demoLastReset).getTime() : 0;
-    if (ahora - ultimo >= RESET_INTERVAL_MS) {
-        await resetDemoData([admin._id, worker._id]);
-    }
-    return { admin, worker };
+    return ensureDemo();
 }
 
 module.exports = { ensureDemo, maybeResetDemo, resetDemoData, DEMO_ADMIN_USER, DEMO_WORKER_USER };
