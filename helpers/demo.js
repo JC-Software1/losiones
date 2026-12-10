@@ -7,6 +7,7 @@ const CashMovement = require("../models/CashMovement");
 const DailyLiquidation = require("../models/DailyLiquidation");
 const Receipt = require("../models/receipt");
 const VendedorAsignado = require("../models/VendedorAsignado");
+const { seedDemoData } = require("./demoSeed");
 
 const DEMO_ADMIN_USER = "demo";
 const DEMO_WORKER_USER = "demo.worker";
@@ -80,13 +81,22 @@ async function resetDemoData(ids) {
         DailyLiquidation.deleteMany({ user: { $in: ids } }),
         Receipt.deleteMany({ userId: { $in: ids } })
     ]);
-    await User.updateMany({ _id: { $in: ids } }, { $set: { demoLastReset: new Date() } });
+    await User.updateMany(
+        { _id: { $in: ids } },
+        { $set: { demoLastReset: new Date(), demoSeedVersion: 0 } }
+    );
 }
 
 // La demo conserva sus datos entre sesiones (sin reinicio automático).
 // resetDemoData queda disponible solo para mantenimiento manual.
 async function maybeResetDemo() {
-    return ensureDemo();
+    const { admin, worker } = await ensureDemo();
+    try {
+        await seedDemoData(admin, worker);
+    } catch (error) {
+        console.error("Error al sembrar datos demo:", error);
+    }
+    return { admin, worker };
 }
 
 module.exports = { ensureDemo, maybeResetDemo, resetDemoData, DEMO_ADMIN_USER, DEMO_WORKER_USER };

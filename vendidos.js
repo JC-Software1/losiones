@@ -45,10 +45,19 @@ document.addEventListener("DOMContentLoaded", async () => {
             return;
         }
 
-        const products = await apiFetch("/products", "GET", null, token);
+        const adminMode = sessionStorage.getItem("adminMode") === "true";
+        const vendedorId = sessionStorage.getItem("vendedorId");
+        const productsEndpoint = adminMode && vendedorId
+            ? `/products/vendedor/${vendedorId}`
+            : "/products";
+        const salesEndpoint = adminMode && vendedorId
+            ? `/sales/vendedor/${vendedorId}`
+            : "/sales";
+
+        const products = await apiFetch(productsEndpoint, "GET", null, token);
 
         // Obtener ventas realizadas
-        const sales = await apiFetch("/sales", "GET", null, token);
+        const sales = await apiFetch(salesEndpoint, "GET", null, token);
 
         // Filtrar ventas que no están canceladas (todas las ventas cuentan)
         const validSales = sales.filter(sale => !sale.cancelled);

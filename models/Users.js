@@ -66,6 +66,7 @@ const UserSchema = new mongoose.Schema({
     estadoCuenta: { type: String, enum: ['activo', 'pendiente', 'rechazado'], default: 'activo' },
     esDemo: { type: Boolean, default: false },
     demoLastReset: { type: Date, default: null },
+    demoSeedVersion: { type: Number, default: 0 },
     pendingCongrats: [{ type: String }],
     // ENLACE DE ADMINISTRADOR Y SEDES
     linkedVendedor: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
