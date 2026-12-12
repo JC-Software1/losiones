@@ -20,7 +20,7 @@ async function ensureDemo() {
         venc.setFullYear(venc.getFullYear() + 5);
         admin = await User.create({
             name: "Negocio Demo",
-            businessName: "Negocio Demo JC-C",
+            businessName: "Negocio Demo CAJOMA",
             username: DEMO_ADMIN_USER,
             password: hash,
             tipo: 2,

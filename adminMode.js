@@ -30,7 +30,6 @@
     function showAdminBanner() {
         if (document.getElementById('adminModeBanner')) return;
 
-        const vendedorName = getVendedorName();
         const banner = document.createElement('div');
         banner.id = 'adminModeBanner';
         banner.style.cssText = `
@@ -53,10 +52,9 @@
         
         banner.innerHTML = `
             <div style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 10px;">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-                </svg>
-                <span>MODO ADMINISTRADOR - Viendo datos de: ${vendedorName}</span>
+                <img src="icons/logo.svg" alt="" width="20" height="20"
+                     style="border-radius:4px;display:block;flex-shrink:0;">
+                <span style="font-family:'Montserrat',sans-serif;font-weight:800;letter-spacing:.02em;">CAJOMA - CONTABLE</span>
             </div>
             <button onclick="window.exitAdminMode()" style="
                 background: rgba(255,255,255,0.2);

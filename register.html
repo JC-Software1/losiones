@@ -2,9 +2,11 @@
 <html lang="es">
 
 <head>
+  <link rel="stylesheet" href="css/brand.css">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <title>Registro — JC-C</title>
+  <title>Registro — CAJOMA</title>
+  <link rel="apple-touch-icon" href="icons/logo.svg">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
@@ -164,18 +166,18 @@
 
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#faf8f3">
-  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="icon" type="image/svg+xml" href="icons/logo.svg">
 </head>
 
 <body>
   <div class="card">
     <header class="hero">
       <div class="brand">
-        <span class="brand-mark"><img src="icons/icon-192.png" alt="JC-C" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block"></span>
-        <span class="brand-name">JC-C</span>
+        <span class="brand-mark"><img src="icons/logo.svg" alt="CAJOMA" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block"></span>
+        <span class="brand-name cajoma-brand">CAJOMA</span>
       </div>
       <h1>Crear cuenta</h1>
-      <p>Activa JC-C para tu negocio en pocos pasos.</p>
+      <p>Activa <span class="cajoma-brand">CAJOMA</span> para tu negocio en pocos pasos.</p>
     </header>
 
     <div class="form-body">
@@ -394,7 +396,7 @@
       const precioBase = Number(data.precioBase) || 0;
       const precioFinal = Number(data.precioFinal) || 0;
       const ahorro = Math.max(0, precioBase - precioFinal);
-      let html = `<div class="line"><span>Mensualidad JC-C</span><span>$${precioBase.toLocaleString('es-CO')}</span></div>`;
+      let html = `<div class="line"><span>Mensualidad <span class="cajoma-brand">CAJOMA</span></span><span>$${precioBase.toLocaleString('es-CO')}</span></div>`;
       if (data.referidoAplicado) {
         html += `<div class="line"><span>Descuento referido (${data.descuentoPercent}%)</span><span>-$${ahorro.toLocaleString('es-CO')}</span></div>`;
       }
@@ -404,7 +406,7 @@
       document.getElementById('breBVal').textContent = data.breB || 'CQT281';
       document.getElementById('nequiVal').textContent = data.nequi || '3016726199';
 
-      const msg = encodeURIComponent(`Hola, acabo de solicitar mi cuenta de JC-C (negocio: ${document.getElementById('businessName').value}). Quiero enviar el comprobante de pago.`);
+      const msg = encodeURIComponent(`Hola, acabo de solicitar mi cuenta de CAJOMA (negocio: ${document.getElementById('businessName').value}). Quiero enviar el comprobante de pago.`);
       document.getElementById('waPay').href = `https://wa.me/${data.supportWhatsapp || '3016726199'}?text=${msg}`;
 
       document.getElementById('payOverlay').classList.add('show');

@@ -1,12 +1,12 @@
 /* =========================================================
-   🛰️ Service Worker — JC-C (PWA)
+   🛰️ Service Worker — CAJOMA (PWA)
    - Estáticos (HTML/CSS/JS/iconos): caché primero + actualizar
    - Navegaciones: red primero, fallback a caché (offline)
    - API (cross-origin): SIEMPRE red (la app maneja offline
      con localStorage vía utils/offline.js)
    - CDNs (fonts/libs): caché primero + actualizar
    ========================================================= */
-const VERSION = "jc-c-v9";
+const VERSION = "cajoma-v1";
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGE_CACHE = `${VERSION}-pages`;
 
@@ -26,13 +26,10 @@ const PRECACHE = [
     "saleDetails.html",
     "referidos.html",
     "manifest.json",
-    "favicon.ico",
-    "icons/icon-192.png",
-    "icons/icon-512.png",
-    "icons/apple-touch-icon.png",
-    "icons/icon-maskable-512.png",
+    "icons/logo.svg",
     // CSS (todos)
     "css/app-theme.css",
+    "css/brand.css",
     "css/dashboard.css",
     "css/elegante.css",
     "css/jc-ia.css",

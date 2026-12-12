@@ -145,11 +145,8 @@ export function renderSidebarHTML(prefix = "") {
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-brand">
         <div class="brand-name">
-          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
-               stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96-.44l-1.37-5.47A2.5 2.5 0 0 1 8 10.9V7.5A2.5 2.5 0 0 1 9.5 5"/>
-            <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96-.44l1.37-5.47A2.5 2.5 0 0 0 16 10.9V7.5A2.5 2.5 0 0 0 14.5 5"/>
-          </svg>
+          <img src="../icons/logo.svg" alt="CAJOMA" width="18" height="18"
+               style="border-radius:4px;object-fit:cover;display:block;flex-shrink:0">
           Barbería
         </div>
         <div class="brand-sub">Control de caja</div>

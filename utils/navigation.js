@@ -154,7 +154,7 @@
         const a = document.createElement('a');
         a.id = 'referralFab';
         a.href = 'referidos.html';
-        a.setAttribute('aria-label', 'Invitar a alguien a JC-C');
+        a.setAttribute('aria-label', 'Invitar a alguien a CAJOMA');
         a.innerHTML = `
             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
                 stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -223,7 +223,7 @@
             showCongratsModal({
                 icon: '✅',
                 title: '¡Tu cuenta está activa!',
-                message: 'Tu cuenta fue aprobada y ya puedes usar JC-C. ¡Bienvenido a la familia JC-C!'
+                message: 'Tu cuenta fue aprobada y ya puedes usar CAJOMA. ¡Bienvenido a la familia CAJOMA!'
             });
             // Si además hay referido ganado, lo mostramos después de cerrar
             if (referido) {
@@ -256,7 +256,7 @@
         showCongratsModal({
             icon: '🎁',
             title: `¡Felicidades${nombre ? ', ' + nombre : ''}!`,
-            message: `${ref} ya activó su cuenta con tu código. JC-C te obsequia 1 mes gratis por referirlo. ¡Sigue compartiendo y gana más!`
+            message: `${ref} ya activó su cuenta con tu código. CAJOMA te obsequia 1 mes gratis por referirlo. ¡Sigue compartiendo y gana más!`
         });
     }
 
@@ -601,7 +601,7 @@
                 </div>
                 <p style="font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: #2f7d5b; font-weight: 800; margin: 0 0 5px;">Referidos</p>
                 <h2 style="font-size: 21px; line-height: 1.15; color: #161310; margin: 0 0 6px; font-weight: 800;">Invita y gana 1 mes gratis</h2>
-                <p style="font-size: 12.5px; line-height: 1.45; color: #7c7466; margin: 0 0 12px;">Comparte tu código. Cuando tu invitado active su cuenta, ganas 1 mes de JC-C gratis.</p>
+                <p style="font-size: 12.5px; line-height: 1.45; color: #7c7466; margin: 0 0 12px;">Comparte tu código. Cuando tu invitado active su cuenta, ganas 1 mes de CAJOMA gratis.</p>
 
                 <div style="background: #faf8f3; border: 1.5px dashed #d8c8a8; border-radius: 14px; padding: 10px 12px; margin-bottom: 9px;">
                     <span style="display: block; font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: #7c7466; font-weight: 700; margin-bottom: 3px;">Tu código</span>
@@ -667,7 +667,7 @@
         document.getElementById('shareReferralWhatsapp').addEventListener('click', () => {
             if (!referralCodeValue) return;
             const link = new URL(`register.html?ref=${encodeURIComponent(referralCodeValue)}`, window.location.href).href;
-            const text = `¡Hola! Te recomiendo JC-C para organizar tu negocio. Regístrate con mi código ${referralCodeValue} y recibe 25% de descuento en tu primer mes: ${link}`;
+            const text = `¡Hola! Te recomiendo CAJOMA para organizar tu negocio. Regístrate con mi código ${referralCodeValue} y recibe 25% de descuento en tu primer mes: ${link}`;
             window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
         });
 

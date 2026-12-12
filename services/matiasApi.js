@@ -240,7 +240,7 @@ const formatInvoicePayload = (order, userConfig, productsMap = {}, options = {})
         payload.software_manufacturer = {
             owner_name: userConfig.razonSocial || "JC Software",
             company_name: userConfig.razonSocial || "JC Software",
-            software_name: "JC-C POS"
+            software_name: "CAJOMA POS"
         };
     }
 

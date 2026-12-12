@@ -271,7 +271,7 @@ async function handleLogin(event) {
 
 document.getElementById("loginForm").addEventListener("submit", handleLogin);
 
-// ---- Botón "Probar JC-C" (cuenta demo compartida) ----
+// ---- Botón "Probar CAJOMA" (cuenta demo compartida) ----
 const btnDemo = document.getElementById("btnDemo");
 if (btnDemo) {
     btnDemo.addEventListener("click", async () => {
