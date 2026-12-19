@@ -1,11 +1,12 @@
 const express = require('express');
 const auth = require('../middleware/auth');
+const { reserveDemoLimit } = require("../middleware/demoLimit");
 const CashMovement = require('../models/CashMovement');
 const DailyLiquidation = require('../models/DailyLiquidation');
 const router = express.Router();
 
 /* POST /cash-movement  – body { tipo, valor, vendedorId? } */
-router.post('/', auth, async (req, res) => {
+router.post('/', auth, reserveDemoLimit('cashMovements'), async (req, res) => {
   try {
     const { tipo, valor, vendedorId } = req.body;
     if (!['INGRESO','RETIRO'].includes(tipo))

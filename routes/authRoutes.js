@@ -79,7 +79,9 @@ router.post("/register", auth, async (req, res) => {
 router.post("/demo", async (req, res) => {
   try {
     const { maybeResetDemo } = require("../helpers/demo");
+    const { touchDemoDevice } = require("../middleware/demoLimit");
     const { admin, worker } = await maybeResetDemo();
+    await touchDemoDevice(req);
 
     // Asegurar enlace entre admin demo y trabajador demo para aislar sus datos
     if (!worker.jefe || worker.jefe.toString() !== admin._id.toString()) {

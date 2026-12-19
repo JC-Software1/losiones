@@ -1,5 +1,6 @@
 const express = require("express");
 const auth = require("../middleware/auth");
+const { reserveDemoLimit } = require("../middleware/demoLimit");
 const AcueductoClient = require("../models/AcueductoClient");
 const AcueductoAbono = require("../models/AcueductoAbono");
 const AcueductoGasto = require("../models/AcueductoGasto");
@@ -22,7 +23,7 @@ function calcularProximoPago(modoPago, desde = new Date()) {
 }
 
 /* ----------  CREAR CLIENTE  ---------- */
-router.post("/clientes", auth, async (req, res) => {
+router.post("/clientes", auth, reserveDemoLimit('acueductoClientes'), async (req, res) => {
     try {
         if (req.user.tipo !== 4) return res.status(403).json({ error: "No autorizado" });
 
@@ -122,7 +123,7 @@ router.delete("/clientes/:id", auth, async (req, res) => {
 });
 
 /* ----------  REGISTRAR ABONO  ---------- */
-router.post("/abonos", auth, async (req, res) => {
+router.post("/abonos", auth, reserveDemoLimit('acueductoAbonos'), async (req, res) => {
     try {
         if (req.user.tipo !== 4) return res.status(403).json({ error: "No autorizado" });
 
@@ -269,7 +270,7 @@ router.get("/dashboard", auth, async (req, res) => {
 });
 
 /* ----------  CREAR GASTOS (BATCH)  ---------- */
-router.post("/gastos", auth, async (req, res) => {
+router.post("/gastos", auth, reserveDemoLimit('acueductoGastos'), async (req, res) => {
     try {
         if (req.user.tipo !== 4) return res.status(403).json({ error: "No autorizado" });
 
@@ -430,7 +431,7 @@ router.get("/liquidacion/pendiente", auth, async (req, res) => {
 });
 
 /* ----------  REALIZAR LIQUIDACION (CERRAR CAJA)  ---------- */
-router.post("/liquidacion", auth, async (req, res) => {
+router.post("/liquidacion", auth, reserveDemoLimit('acueductoLiquidaciones'), async (req, res) => {
     try {
         if (req.user.tipo !== 4) return res.status(403).json({ error: "No autorizado" });
 

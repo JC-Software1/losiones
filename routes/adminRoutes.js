@@ -3,6 +3,7 @@ const bcrypt = require("bcrypt");
 const validator = require("validator");
 const router = express.Router();
 const auth = require("../middleware/auth");
+const { reserveDemoLimit } = require("../middleware/demoLimit");
 const User = require("../models/Users");
 const VendedorAsignado = require("../models/VendedorAsignado");
 const { registrarHistorial } = require("../helpers/referidos");
@@ -24,7 +25,7 @@ router.get("/permisos-sede", auth, async (req, res) => {
 });
 
 // Crear trabajador bajo el mismo negocio/NIT del administrador
-router.post("/crear-trabajador", auth, async (req, res) => {
+router.post("/crear-trabajador", auth, reserveDemoLimit('workers'), async (req, res) => {
     try {
         if (req.user.tipo !== 2 && req.user.tipo !== 3) {
             return res.status(403).json({ error: "No autorizado" });

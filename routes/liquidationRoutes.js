@@ -1,5 +1,6 @@
 const express = require("express");
 const auth = require("../middleware/auth");
+const { reserveDemoLimit } = require("../middleware/demoLimit");
 const Sale = require("../models/Sale");
 const Product = require("../models/Product");
 const DailyLiquidation = require("../models/DailyLiquidation");
@@ -340,7 +341,7 @@ router.get("/pending", auth, async (req, res) => {
 });
 
 // Crear nueva liquidación (para el usuario logueado, e.g. vendedores)
-router.post("/new", auth, async (req, res) => {
+router.post("/new", auth, reserveDemoLimit('liquidations'), async (req, res) => {
     try {
         const { initialCash, notes } = req.body;
 
@@ -520,7 +521,7 @@ router.post("/new", auth, async (req, res) => {
 });
 
 // RUTA NUEVA PARA ADMINS: Crear liquidación para un vendedor específico
-router.post("/vendedor/:vendedorId/new", auth, async (req, res) => {
+router.post("/vendedor/:vendedorId/new", auth, reserveDemoLimit('liquidations'), async (req, res) => {
     try {
         const { vendedorId } = req.params;
         const { initialCash, notes } = req.body;

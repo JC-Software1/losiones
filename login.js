@@ -279,7 +279,14 @@ if (btnDemo) {
         btnDemo.disabled = true;
         btnDemo.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Abriendo demo...';
         try {
-            const response = await apiFetch("/auth/demo", "POST", {});
+            let demoDeviceId = localStorage.getItem('demoDeviceId');
+            if (!demoDeviceId) {
+                demoDeviceId = (window.crypto && crypto.randomUUID)
+                    ? crypto.randomUUID()
+                    : ('demo-' + Math.random().toString(36).slice(2) + Date.now().toString(36));
+                localStorage.setItem('demoDeviceId', demoDeviceId);
+            }
+            const response = await apiFetch("/auth/demo", "POST", { demoDeviceId });
             setToken(response.token);
             const userInfo = getUserInfo();
             if (userInfo) {

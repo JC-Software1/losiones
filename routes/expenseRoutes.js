@@ -1,5 +1,6 @@
 const express = require("express");
 const auth = require("../middleware/auth");
+const { reserveDemoLimit } = require("../middleware/demoLimit");
 const { checkPermission } = require("../middleware/checkPermissions");
 const Expense = require("../models/Expense");
 const { getPaginationParams, paginatedResponse } = require("../helpers/pagination");
@@ -15,7 +16,7 @@ async function findExpenseWithAdminPermission(expenseId, userId, userTipo) {
 }
 
 // 🔥 NUEVA RUTA: Crear gasto para un vendedor específico (SOLO ADMINS)
-router.post("/vendedor/:vendedorId/new", auth, async (req, res) => {
+router.post("/vendedor/:vendedorId/new", auth, reserveDemoLimit('expenses'), async (req, res) => {
     try {
         // Verificar que sea admin
         if (req.user.tipo !== 2 && req.user.tipo !== 3) {
@@ -147,7 +148,7 @@ router.get("/by-date/:date", auth, checkPermission('verGastos'), async (req, res
 });
 
 // Crear nuevo gasto
-router.post("/", auth, checkPermission('crearGastos'), async (req, res) => {
+router.post("/", auth, checkPermission('crearGastos'), reserveDemoLimit('expenses'), async (req, res) => {
     try {
         const { date, items } = req.body;
 

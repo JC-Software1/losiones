@@ -1,4 +1,4 @@
-import { getToken } from "./auth.js";
+import { getToken, getDemoDeviceId } from "./auth.js";
 
 // Cambiado temporalmente a localhost para que puedas probar los cambios del backend localmente
 const API_URL = "https://losiones-fjt0.onrender.com/api";
@@ -11,6 +11,11 @@ export async function apiFetch(endpoint, method = "GET", body = null, token = nu
 
     if (authToken) {
         headers["Authorization"] = `Bearer ${authToken}`;
+    }
+
+    const demoDeviceId = getDemoDeviceId();
+    if (demoDeviceId) {
+        headers["X-Demo-Device-Id"] = demoDeviceId;
     }
 
     try {

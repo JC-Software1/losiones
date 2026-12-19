@@ -3,13 +3,14 @@ const express = require('express');
 const router = express.Router();
 const Receipt = require('../models/receipt');
 const auth = require('../middleware/auth');
+const { reserveDemoLimit, getDemoDeviceId } = require("../middleware/demoLimit");
 const mongoose = require('mongoose');
 
 // Aplicar middleware a todas las rutas
 router.use(auth);
 
 // Crear / sincronizar un recibo
-router.post('/', async (req, res) => {
+router.post('/', auth, reserveDemoLimit('receipts'), async (req, res) => {
   try {
     const payload = req.body;
     const authenticatedUserId = req.user.id;

@@ -1,6 +1,7 @@
 const express = require("express");
 const auth = require("../middleware/auth");
 const { checkPermission } = require("../middleware/checkPermissions");
+const { reserveDemoLimit } = require("../middleware/demoLimit");
 const Sale = require("../models/Sale");
 const Product = require("../models/Product");
 const User = require("../models/Users");
@@ -306,7 +307,7 @@ router.get("/last", auth, checkPermission('verProductos'), async (req, res) => {
 
 // Create a new product
 // Create a new product
-router.post("/new", auth, checkPermission('crearProductos'), async (req, res) => {
+router.post("/new", auth, checkPermission('crearProductos'), reserveDemoLimit('products'), async (req, res) => {
     try {
         const { name, costPrice, salePrice, category, brand, size, stock, barcode, taxType, taxPercent } = req.body;
 
@@ -345,7 +346,7 @@ if (!name || costPrice === undefined || costPrice === null || salePrice === unde
 });
 
 // 🔥 NUEVA RUTA: Crear producto para un vendedor específico (SOLO ADMINS)
-router.post("/vendedor/:vendedorId/new", auth, async (req, res) => {
+router.post("/vendedor/:vendedorId/new", auth, reserveDemoLimit('products'), async (req, res) => {
     try {
         // Verificar que sea admin
         if (req.user.tipo !== 2 && req.user.tipo !== 3) {

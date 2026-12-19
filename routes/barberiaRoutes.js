@@ -1,5 +1,6 @@
 const express = require("express");
 const auth = require("../middleware/auth");
+const { reserveDemoLimit } = require("../middleware/demoLimit");
 const Barbero = require("../models/Barbero");
 const ServicioConfig = require("../models/ServicioConfig");
 const VentaBarberia = require("../models/VentaBarberia");
@@ -28,7 +29,7 @@ router.get("/barberos", auth, soloTipo5, async (req, res) => {
 });
 
 // POST /api/barberia/barberos
-router.post("/barberos", auth, soloTipo5, async (req, res) => {
+router.post("/barberos", auth, soloTipo5, reserveDemoLimit('barberiaBarberos'), async (req, res) => {
     try {
         const { nombre } = req.body;
         if (!nombre?.trim()) return res.status(400).json({ error: "El nombre es obligatorio" });
@@ -85,7 +86,7 @@ router.get("/servicios", auth, soloTipo5, async (req, res) => {
 });
 
 // POST /api/barberia/servicios
-router.post("/servicios", auth, soloTipo5, async (req, res) => {
+router.post("/servicios", auth, soloTipo5, reserveDemoLimit('barberiaServicios'), async (req, res) => {
     try {
         const { nombre, precio } = req.body;
         if (!nombre?.trim()) return res.status(400).json({ error: "El nombre es obligatorio" });
@@ -141,7 +142,7 @@ router.get("/inventario", auth, soloTipo5, async (req, res) => {
 });
 
 // POST /api/barberia/inventario
-router.post("/inventario", auth, soloTipo5, async (req, res) => {
+router.post("/inventario", auth, soloTipo5, reserveDemoLimit('barberiaInventario'), async (req, res) => {
     try {
         const { nombre, categoria, stock, precioVenta, precioCosto, stockMinimo } = req.body;
         if (!nombre?.trim()) return res.status(400).json({ error: "El nombre es obligatorio" });
@@ -233,7 +234,7 @@ router.get("/ventas/:id", auth, soloTipo5, async (req, res) => {
 });
 
 // POST /api/barberia/ventas — crear nueva venta y descontar stock
-router.post("/ventas", auth, soloTipo5, async (req, res) => {
+router.post("/ventas", auth, soloTipo5, reserveDemoLimit('barberiaVentas'), async (req, res) => {
     try {
         const { barberoId, items, fecha, metodoPago } = req.body;
 

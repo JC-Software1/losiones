@@ -8,6 +8,21 @@ export function getToken() {
     return localStorage.getItem("authToken");
 }
 
+export function getOrCreateDemoDeviceId() {
+    let id = localStorage.getItem("demoDeviceId");
+    if (!id) {
+        id = (window.crypto && crypto.randomUUID)
+            ? crypto.randomUUID()
+            : "demo-" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+        localStorage.setItem("demoDeviceId", id);
+    }
+    return id;
+}
+
+export function getDemoDeviceId() {
+    return localStorage.getItem("demoDeviceId") || "";
+}
+
 // Eliminar token del localStorage
 export function removeToken() {
     localStorage.removeItem("authToken");

@@ -1,6 +1,7 @@
 // salesCommissionRoutes.js
 const express = require("express");
 const auth = require("../middleware/auth");
+const { reserveDemoLimit } = require("../middleware/demoLimit");
 const router = express.Router();
 const mongoose = require("mongoose");
 
@@ -35,7 +36,7 @@ router.get("/vendedor/:vendedorId", auth, async (req, res) => {
 });
 
 // POST /api/sales-commission
-router.post("/", auth, async (req, res) => {
+router.post("/", auth, reserveDemoLimit('salesCommissions'), async (req, res) => {
     try {
         const { percentage } = req.body;
         if (percentage == null || percentage < 0 || percentage > 100)

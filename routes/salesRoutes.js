@@ -1,5 +1,6 @@
 const express = require("express");
 const auth = require("../middleware/auth");
+const { reserveDemoLimit } = require("../middleware/demoLimit");
 const { checkPermission } = require("../middleware/checkPermissions");
 const Sale = require("../models/Sale");
 const matiasApi = require("../services/matiasApi");
@@ -319,7 +320,7 @@ const paymentProjection = {
 
 // Crear nueva venta
 // Crear nueva venta
-router.post("/new", auth, checkPermission('crearVentas'), async (req, res) => {
+router.post("/new", auth, checkPermission('crearVentas'), reserveDemoLimit('sales'), async (req, res) => {
     try {
         const {
             clientName,
@@ -494,7 +495,7 @@ router.post("/new", auth, checkPermission('crearVentas'), async (req, res) => {
 });
 
 // Crear nueva venta para vendedor específico
-router.post('/vendedor/:vendedorId/new', auth, async (req, res) => {
+router.post('/vendedor/:vendedorId/new', auth, reserveDemoLimit('sales'), async (req, res) => {
     try {
         const { vendedorId } = req.params;
 
@@ -896,7 +897,7 @@ router.put("/:id", auth, checkPermission('editarVentas'), async (req, res) => {
 });
 
 // Agregar abono
-router.post("/:id/payment", auth, checkPermission('agregarAbonos'), async (req, res) => {
+router.post("/:id/payment", auth, checkPermission('agregarAbonos'), reserveDemoLimit('abonos'), async (req, res) => {
     const { amount, date, force, metodoPago } = req.body;
 
     if (!amount || amount <= 0) {

@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const auth = require("../middleware/auth");
+const { reserveDemoLimit } = require("../middleware/demoLimit");
 const Employee = require("../models/Employee");
 const Payroll = require("../models/Payroll");
 const User = require("../models/Users");
@@ -23,7 +24,7 @@ router.get("/employees", auth, async (req, res) => {
 });
 
 // Crear empleado
-router.post("/employees", auth, async (req, res) => {
+router.post("/employees", auth, reserveDemoLimit('payrollEmployees'), async (req, res) => {
     try {
         const {
             firstName,
@@ -137,7 +138,7 @@ router.get("/", auth, async (req, res) => {
 });
 
 // Liquidar nómina (cálculo automático legal Colombia 2026)
-router.post("/liquidar", auth, async (req, res) => {
+router.post("/liquidar", auth, reserveDemoLimit('payrollLiquidaciones'), async (req, res) => {
     try {
         const {
             employeeId,

@@ -1,5 +1,6 @@
 const express = require("express");
 const auth = require("../middleware/auth");
+const { reserveDemoLimit } = require("../middleware/demoLimit");
 const router = express.Router();
 
 // Modelo simple para guardar configuración de comisión
@@ -58,7 +59,7 @@ router.get("/vendedor/:vendedorId", auth, async (req, res) => {
 });
 
 // Guardar o actualizar porcentaje de comisión
-router.post("/", auth, async (req, res) => {
+router.post("/", auth, reserveDemoLimit('commissions'), async (req, res) => {
     try {
         const { percentage } = req.body;
         
