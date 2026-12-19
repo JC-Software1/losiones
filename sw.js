@@ -6,7 +6,7 @@
      con localStorage vía utils/offline.js)
    - CDNs (fonts/libs): caché primero + actualizar
    ========================================================= */
-const VERSION = "cajoma-v1";
+const VERSION = "cajoma-v2";
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGE_CACHE = `${VERSION}-pages`;
 
@@ -70,6 +70,8 @@ const CDN_HOSTS = [
     "fonts.googleapis.com",
     "fonts.gstatic.com"
 ];
+
+const FRESH_FIRST = ["utils/api.js"];
 
 self.addEventListener("install", (event) => {
     event.waitUntil(
@@ -141,6 +143,20 @@ async function networkFirstNavigation(request) {
     }
 }
 
+async function freshFirst(request, cacheName = STATIC_CACHE) {
+    try {
+        const response = await fetch(request);
+        if (response && (response.ok || response.type === "opaque")) {
+            const cache = await caches.open(cacheName);
+            cache.put(request, response.clone());
+        }
+        return response;
+    } catch {
+        const cached = await caches.match(request);
+        return cached || new Response("", { status: 504, statusText: "Offline" });
+    }
+}
+
 self.addEventListener("fetch", (event) => {
     const { request } = event;
     if (request.method !== "GET") return; // POST/PUT/DELETE → red siempre
@@ -159,6 +175,12 @@ self.addEventListener("fetch", (event) => {
     // Navegaciones (HTML): red primero, fallback caché
     if (request.mode === "navigate") {
         event.respondWith(networkFirstNavigation(request));
+        return;
+    }
+
+    // Estáticos críticos: red primero para evitar código viejo en caché
+    if (FRESH_FIRST.some((path) => request.url.endsWith(path))) {
+        event.respondWith(freshFirst(request));
         return;
     }
 

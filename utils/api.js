@@ -88,8 +88,11 @@ export function showDemoLimitModal() {
     };
     document.addEventListener("keydown", blockKeys, true);
 
+    overlay.style.setProperty("display", "flex", "important");
+    overlay.style.setProperty("visibility", "visible", "important");
     document.body.style.overflow = "hidden";
-    document.body.appendChild(overlay);
+    document.documentElement.style.overflow = "hidden";
+    (document.body || document.documentElement).appendChild(overlay);
 
     const btn = document.getElementById("demoLimitCreateAccountBtn");
     if (btn) {
