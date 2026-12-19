@@ -32,7 +32,7 @@ app.use(express.json());
 
 // 🟢 Habilitar CORS para permitir peticiones desde el frontend
 app.use(cors({
-    origin: ["https://jc-c.netlify.app", "https://jc-c.onrender.com", "https://losiones-fjt0.onrender.com", "http://127.0.0.1:5502", "http://127.0.0.1:5503"],
+    origin: ["https://contable.cajoma.lat", "https://jc-c.netlify.app", "https://jc-c.onrender.com", "https://losiones-fjt0.onrender.com", "http://127.0.0.1:5502", "http://127.0.0.1:5503"],
     methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
     allowedHeaders: ["Content-Type", "Authorization", "X-Demo-Device-Id"]
 }));
@@ -74,10 +74,10 @@ app.listen(PORT, () => console.log(`Servidor corriendo en el puerto ${PORT}`));
 // ============================================
 function startCronJobs() {
     console.log('⏰ Servicio de Cron Jobs iniciado.');
-    
+
     // Ejecutar verificación cada hora (3600000 ms)
     setInterval(checkExpiredSubscriptions, 3600000);
-    
+
     // Ejecutar una vez al inicio para asegurar estado consistente
     checkExpiredSubscriptions();
 }
@@ -86,24 +86,24 @@ async function checkExpiredSubscriptions(diasPrueba = null) {
     try {
         console.log('🔍 Verificando suscripciones vencidas...');
         const now = new Date();
-        
+
         // Buscar usuarios que cumplieron un mes y no están pagados
         const usersToCheck = await User.find({
             bloqueado: { $ne: true },
             pagado: { $ne: true }
         });
-        
+
         let count = 0;
         for (const user of usersToCheck) {
             const fechaCreacion = new Date(user.createdAt);
             const fechaComparar = new Date(fechaCreacion);
-            
+
             if (diasPrueba) {
                 fechaComparar.setDate(fechaComparar.getDate() - diasPrueba);
             } else {
                 fechaComparar.setMonth(fechaComparar.getMonth() + 1);
             }
-            
+
             if (now >= fechaComparar) {
                 user.bloqueado = true;
                 user.motivoBloqueo = 'Su período de prueba ha vencido. Por favor contacte al administrador para continuar.';
@@ -112,13 +112,13 @@ async function checkExpiredSubscriptions(diasPrueba = null) {
                 count++;
             }
         }
-        
+
         if (count > 0) {
             console.log(`⚠️ ${count} usuarios bloqueados por vencimiento de suscripción.`);
         } else {
             console.log('✅ No hay suscripciones por vencer.');
         }
-        
+
     } catch (error) {
         console.error('❌ Error en cron job de suscripciones:', error);
     }
